@@ -21,12 +21,8 @@
 } @else if (active() === 'schedules') {
   <app-schedule-presets (notification)="notify($event.text, $event.error)" />
 } @else {
-<section class="setup-card entry-card report-inline-layout"
-  [attr.aria-labelledby]="active() === 'recipients' ? null : 'admin-entry-title'"
-  [attr.aria-label]="active() === 'recipients' ? 'Submission recipient entry' : null">
-  @if (active() !== 'recipients') {
-    <h2 id="admin-entry-title">{{ screen().title }}</h2>
-  }
+<section class="setup-card entry-card report-inline-layout" aria-labelledby="admin-entry-title">
+  <h2 id="admin-entry-title">{{ active() === 'recipients' ? 'Add submission recipient' : screen().title }}</h2>
   @if (loadError()) {
     <div class="error-banner" role="alert">{{ loadError() }} <button type="button" (click)="retry()">Retry</button></div>
   }

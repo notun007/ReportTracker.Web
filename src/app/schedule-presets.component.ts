@@ -8,7 +8,8 @@ import { WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, Sc
   selector: 'app-schedule-presets',
   imports: [FormsModule],
   template: `
-    <section class="setup-card" aria-label="Reporting cycle rule entry">
+    <section class="setup-card" aria-labelledby="schedule-entry-title">
+      <h2 id="schedule-entry-title">Add reporting cycle rule</h2>
       @if (error()) { <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></div> }
       <form (ngSubmit)="save()">
         <label [class.full-width]="isYearly()">Report Cycle
@@ -198,7 +199,7 @@ import { WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, Sc
   styles: [`
     :host { display:grid; gap:16px; min-width:0; }
     h2 { margin:0; font-size:17px; color:#12375f; }
-    form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    form { margin-top:14px; grid-template-columns:repeat(2,minmax(0,1fr)); }
     .full-width { grid-column:1/-1; }
     .actions { grid-column:1/-1; display:flex; justify-content:flex-end; }
     .tracker-panel { margin:0; }

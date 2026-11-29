@@ -18,6 +18,7 @@ const frequencyCatalog = [
   imports: [FormsModule],
   styles: [`
     :host { display:grid; gap:16px; min-width:0; }
+    #frequency-entry-title { margin:0; font-size:17px; color:#12375f; }
     .frequency-form { margin-top:16px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 16px; align-items:end; }
     .helper { margin:6px 0 0; color:var(--muted); font-size:13px; }
     .frequency-actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--line); padding-top:12px; }
