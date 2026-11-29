@@ -288,7 +288,7 @@ const reportFrequencyByCode = new Map([
                       <div class="cycle-year-context"><div><strong>{{ cycle.reportingYear }} reporting year</strong><span>Both dates must be inside this year and may not overlap an existing period.</span></div><span class="cycle-periods">{{ manualYearCyclesSummary() }}</span></div>
                       @if (manualCycleConflict(); as conflict) { <p class="error-banner cycle-conflict" role="alert">{{ conflict }}</p> }
                     }
-                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the submitting division, assigned officers and recipients in Report Configuration and Components and Responsibilities before creating this cycle.</p> }
+                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the submitting division, assigned officers and recipients before creating this cycle. Review the report setup in Report Configuration.</p> }
                     <p class="cycle-deadline-note">Deadlines are calculated from this report's calendar-day rule. You may adjust them for this cycle before saving.</p>
                     <div class="form-grid">@for (task of tasks; track $index; let i = $index) { <label class="report-field"><span>{{ task.type === 'BB' ? 'Final submission deadline (Asia/Dhaka)' : task.name + ' deadline (Asia/Dhaka)' }}</span><input type="datetime-local" [name]="'due'+i" [(ngModel)]="task.dueLocal" required></label> }</div>
                     @if (cycleEditorMode()==='detail' && !tasks.length) { <p class="cycle-notice">No tasks were saved for this cycle.</p> }

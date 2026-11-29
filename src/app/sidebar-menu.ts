@@ -14,7 +14,6 @@ const groups: SidebarGroup[] = [
   ]},
   {id:'report-administration',title:'Report Administration',icon:'report-admin',tone:'cyan',items:[
     {title:'Report Configuration',icon:'report-settings',permissions:['reports.manage','cycles.manage','components.manage','responsibilities.manage','reports.monitor']},
-    {title:'Components and Responsibilities',icon:'components',permissions:['components.manage']},
     {title:'Component Teams',icon:'team',permissions:['component.teams.manage']}
   ]},
   {id:'submissions',title:'Submissions',icon:'submission-group',tone:'emerald',items:[

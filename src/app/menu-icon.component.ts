@@ -13,7 +13,6 @@ const paths: Readonly<Record<string,string>> = {
   'calendar':'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M7 2v4 M17 2v4 M3 10h18 M7 14h2 M15 14h2 M7 18h2',
   'report-admin':'M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M7 11h10 M7 15h6',
   'report-settings':'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 12h8 M8 16h5',
-  'components':'M12 2l9 5-9 5-9-5 9-5z M3 12l9 5 9-5 M3 17l9 5 9-5',
   'team':'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2 M17 4a4 4 0 0 1 0 8 M22 21v-2a6 6 0 0 0-4-5.65',
   'submission-group':'M4 3h12v7 M4 3v18h16v-7 M8 7h4 M8 11h2 M12 15l9-9 M16 6h5v5',
   'send':'M22 2L9 15 M22 2l-7 20-6-7-7-6 20-7z',

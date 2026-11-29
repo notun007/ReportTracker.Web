@@ -1,11 +1,3 @@
-<section class="page-intro">
-  <div>
-    <h2>Component teams</h2>
-  </div>
-  <button class="secondary" type="button" (click)="load()" [disabled]="loading() || saving()">
-    Refresh teams
-  </button>
-</section>
 @if (error()) {
   <div class="error-banner" role="alert">
     {{ error() }}

@@ -158,7 +158,7 @@ export class ComponentTeamsComponent implements OnInit {
           this.saving.set(false);
           this.error.set(
             committed
-              ? 'The change was saved, but the team could not be reloaded. Refresh teams to view the saved data.'
+              ? 'The change was saved, but the team could not be reloaded. Select Retry teams to view the saved data.'
               : apiError(error),
           );
         },

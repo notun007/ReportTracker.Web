@@ -10,7 +10,6 @@ import { DashboardSummary, Obligation, SendingHistory } from './dashboard.models
 import { SignInComponent } from './sign-in.component';
 import { WorkspaceSetupComponent } from './workspace-setup.component';
 import { AdministrationComponent } from './administration.component';
-import { ComponentResponsibilitiesComponent } from './component-responsibilities.component';
 import { ObligationOperationsComponent } from './obligation-operations.component';
 import { SubmissionReadinessDetailsComponent } from './submission-readiness-details.component';
 import { OperationsPagesComponent } from './operations-pages.component';
@@ -26,7 +25,7 @@ function incomingDeadlineBucket(dueAtUtc: string, today: string) {
 }
 
 @Component({
-  imports: [SidebarNavigationComponent, CommonModule, FormsModule, SignInComponent, WorkspaceSetupComponent, AdministrationComponent, ComponentTeamsComponent, ComponentResponsibilitiesComponent, ObligationOperationsComponent, SubmissionReadinessDetailsComponent, OperationsPagesComponent],
+  imports: [SidebarNavigationComponent, CommonModule, FormsModule, SignInComponent, WorkspaceSetupComponent, AdministrationComponent, ComponentTeamsComponent, ObligationOperationsComponent, SubmissionReadinessDetailsComponent, OperationsPagesComponent],
   selector: 'app-root', styleUrl: './app.scss', templateUrl: './app.html'
 })
 export class App {

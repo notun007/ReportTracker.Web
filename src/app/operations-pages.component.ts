@@ -10,14 +10,18 @@ import { ExtensionRequestComponent } from './extension-request.component';
 @Component({
   selector: 'app-operations-pages',
   imports: [CommonModule, FormsModule, ExtensionRequestComponent],
-  styles: [`.extension-entry { max-width:840px; } .extension-entry>p { color:var(--muted); line-height:1.6; }`],
+  styles: [`
+    .extension-entry { max-width:840px; }
+    .extension-entry>p { color:var(--muted); line-height:1.6; }
+    .page-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  `],
   template: `
     @if (error()) { <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></div> }
     @if (message()) { <div class="success-banner" role="status">{{ message() }}</div> }
     @if (loading()) { <p class="loading-inline" role="status">Loading operational data…</p> }
 
     @if (page() === 'Deadline Extensions') {
-      <section class="page-intro"><div><h2>Deadline extensions</h2><p>Request more time and review extension decisions in one place.</p></div><button class="secondary" (click)="load()">Refresh</button></section>
+      <div class="page-actions"><button class="secondary" type="button" (click)="load()">Refresh</button></div>
       @if (!loading()) {
         <section class="setup-card extension-entry"><h3>Request deadline extension</h3><p>Select a report task, enter the proposed deadline and explain the request.</p><app-extension-request [obligations]="extensionTasks()" [pendingIds]="pendingExtensionIds()" (submitted)="extensionSubmitted()" /></section>
       }
@@ -28,7 +32,12 @@ import { ExtensionRequestComponent } from './extension-request.component';
     }
 
     @if (page() === 'Reminder Settings') {
-      <section class="page-intro"><div><h2>Reminder automation</h2><p>Configure policy-driven email and SMS reminders and monitor delivery outcomes.</p></div>@if(canAdmin()){<div class="form-actions"><button class="secondary" (click)="runAutomation('plan')">Plan now</button><button class="primary" (click)="runAutomation('dispatch')">Dispatch due</button></div>}</section>
+      @if (canAdmin()) {
+        <div class="page-actions">
+          <button class="secondary" type="button" (click)="runAutomation('plan')">Plan now</button>
+          <button class="primary" type="button" (click)="runAutomation('dispatch')">Dispatch due</button>
+        </div>
+      }
       <section class="operations-grid">
         <article class="setup-card"><h3>New reminder policy</h3><form #policyForm="ngForm" (ngSubmit)="savePolicy(policyForm)"><label>Policy name<input name="name" [(ngModel)]="policy.name" required maxlength="150"></label><label>Report<select name="report" [(ngModel)]="policy.reportDefinitionId"><option [ngValue]="null">All reports (administrator)</option>@for(r of reports();track r.id){<option [value]="r.id">{{r.name}}</option>}</select></label><div class="form-grid"><label>Obligation type<select name="category" [(ngModel)]="policy.obligationCategory"><option>All</option><option>Component</option><option>Main report</option></select></label><label>Lead days<input name="leadDays" [(ngModel)]="policy.leadDaysCsv" required placeholder="7,3,1,0"></label><label>Dispatch time<input type="time" name="dispatch" [(ngModel)]="policy.dispatchTime" required></label><label>Channels<input name="channels" [(ngModel)]="policy.channelsCsv" required placeholder="Email,SMS"></label><label>Recipients<input name="recipients" [(ngModel)]="policy.recipientsCsv" required placeholder="Primary,Alternate"></label><label>Escalate after days<input type="number" min="0" max="365" name="escalation" [(ngModel)]="policy.escalationAfterDays"></label></div><label class="checkbox"><input type="checkbox" name="overdue" [(ngModel)]="policy.dailyOverdueReminders">Send daily overdue reminders</label><label class="checkbox"><input type="checkbox" name="active" [(ngModel)]="policy.isActive">Policy active</label><button class="primary" [disabled]="busy()||policyForm.invalid">Save policy</button></form></article>
         <article class="tracker-panel"><div class="panel-heading"><div><h3>Active policies</h3><span>{{ policies().length }} configured</span></div></div><div class="policy-list">@for(item of policies();track item.id){<div><strong>{{item.name}}</strong><span>{{item.report}} · {{item.obligationCategory}}</span><small>{{item.leadDaysCsv}} days · {{item.dispatchTime}} · {{item.channelsCsv}}</small><span class="status" [class.sent]="item.isActive">{{item.isActive?'Active':'Inactive'}}</span></div>}@empty{<p class="empty">No reminder policies configured.</p>}</div></article>
@@ -37,7 +46,10 @@ import { ExtensionRequestComponent } from './extension-request.component';
     }
 
     @if (page() === 'Reporting Calendar') {
-      <section class="page-intro"><div><h2>Reporting calendar</h2><p>Authorized component and final-report deadlines in Bangladesh time.</p></div><div class="calendar-controls"><input type="month" [(ngModel)]="month" (change)="loadCalendar()"><button class="secondary" (click)="loadCalendar()">Refresh</button></div></section>
+      <div class="page-actions calendar-controls">
+        <input type="month" aria-label="Reporting month" [(ngModel)]="month" (change)="loadCalendar()">
+        <button class="secondary" type="button" (click)="loadCalendar()">Refresh</button>
+      </div>
       @if(analytics();as stats){<section class="metrics compact"><div><b>Total obligations</b><strong>{{stats.total}}</strong></div><div><b>On-time rate</b><strong>{{stats.onTimeRate}}%</strong></div><div><b>At risk</b><strong>{{stats.reportsAtRisk}}</strong></div><div><b>Failed notifications</b><strong>{{stats.failedNotifications}}</strong></div></section>}
       <section class="calendar-layout"><article class="tracker-panel"><div class="panel-heading"><div><h3>{{monthLabel()}}</h3><span>{{calendar().length}} deadlines</span></div></div><div class="calendar-list">@for(item of calendar();track item.obligationId){<div class="calendar-row"><time><strong>{{item.dueAtUtc|date:'dd':'+0600'}}</strong><span>{{item.dueAtUtc|date:'MMM':'+0600'}}</span></time><div><strong>{{item.report}}</strong><span>{{item.obligation}} · {{item.period}}</span><small>{{item.owner}} · {{item.dueAtUtc|date:'HH:mm':'+0600'}}@if(item.hasApprovedExtension){ · Extended}</small></div><span class="status" [class]="statusClass(item.timeliness)">{{item.timeliness}}</span></div>}@empty{<p class="empty">No deadlines in this month.</p>}</div></article>
       @if(analytics();as stats){<article class="tracker-panel"><div class="panel-heading"><div><h3>Division performance</h3><span>Authorized records</span></div></div><div class="performance-list">@for(item of stats.divisions;track item.division){<div><strong>{{item.division}}</strong><span>{{item.sentOnTime}} on time · {{item.sentLate}} late · {{item.overdue}} overdue</span><div class="progress"><span [style.width.%]="item.total ? item.sentOnTime/item.total*100 : 0"></span></div></div>}@empty{<p class="empty">No performance data.</p>}</div></article>}</section>

@@ -26,7 +26,6 @@
       @if (view() === 'Report Configuration') { @defer (on immediate) { <app-workspace-setup (changed)="reload()" /> } @loading { <p role="status" class="loading-inline">Loading report configuration…</p> } }
       @else if (administrationView()) { @defer (on immediate) { <app-administration [initialScreen]="administrationScreen()" (screenChanged)="administrationSelected($event)" /> } @loading { <p role="status" class="loading-inline">Loading administration…</p> } }
       @else if (view() === 'Component Teams') { @defer (on immediate) { <app-component-teams /> } }
-      @else if (view() === 'Components and Responsibilities') { @defer (on immediate) { <app-component-responsibilities /> } }
       @else {
         @if (loading()) { <p role="status" class="loading-inline">Refreshing authorized work…</p> }
         @if (dashboard(); as data) {
@@ -41,9 +40,6 @@
           @if (view() === 'Deadline Extensions' || view() === 'Reminder Settings' || view() === 'Reporting Calendar') {
             <app-operations-pages [page]="view()" />
           } @else {
-            @if (view() === 'Report Register') { <section class="page-intro"><div><h2>Report register</h2><p>Search approved report cycles, responsibilities and submission status.</p></div></section> }
-            @if (view() === 'Submission Readiness') { <section class="page-intro"><div><h2>Submission readiness</h2><p>Review final reports and the mandatory components that determine readiness.</p></div></section> }
-            @if (view() === 'Main Report Submission') { <section class="page-intro"><div><h2>Main report submission</h2><p>All authorized periods remain visible. Final submission is enabled after all required components are received and required evidence is verified.</p></div></section> }
             @let incoming = view() === 'Incoming Components';
             <section class="filter-panel" [class.incoming-filters]="incoming" aria-label="Work queue filters">
               <label>Division<select [ngModel]="divisionFilter()" (ngModelChange)="divisionFilter.set($event)"><option>All divisions</option>@for (division of divisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }</select></label>
