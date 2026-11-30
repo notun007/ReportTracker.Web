@@ -6,19 +6,24 @@ export const administrationDestinations: Readonly<Record<string, 'users'|'access
   'Submission Recipients':'recipients', 'Recipient Departments':'departments',
   'Reporting Frequencies':'frequencies', 'Reporting Cycle Rules':'schedules'
 };
-const operationalRead = ['components.read','components.submit','reports.read','report.submit','component.receive','tracking.read','tracking.record','reports.monitor'];
-const finalRead = ['reports.read','report.submit','tracking.read','tracking.record','reports.monitor'];
+const coordinatorRead = 'reports.coordinate';
+const operationalRead = ['components.read','components.submit','reports.read','report.submit','component.receive','tracking.read','tracking.record','reports.monitor',coordinatorRead];
+const finalRead = ['reports.read','report.submit','tracking.read','tracking.record','reports.monitor',coordinatorRead];
 const groups: SidebarGroup[] = [
   {id:'overview',title:'Overview',icon:'overview',tone:'blue',items:[
     {title:'Reporting Overview',icon:'dashboard'}, {title:'Report Register',icon:'register'}, {title:'Reporting Calendar',icon:'calendar'}
   ]},
   {id:'report-administration',title:'Report Administration',icon:'report-admin',tone:'cyan',items:[
     {title:'Report Configuration',icon:'report-settings',permissions:['reports.manage','cycles.manage','components.manage','responsibilities.manage','reports.monitor']},
-    {title:'Component Teams',icon:'team',permissions:['component.teams.manage']}
+    {title:'Component Teams',icon:'team',permissions:['component.teams.manage']},
+    {title:'Report Profile',icon:'register',permissions:[coordinatorRead]},
+    {title:'Reporting Cycles',icon:'cycle',permissions:[coordinatorRead]},
+    {title:'Submission Recipient',icon:'recipient',permissions:[coordinatorRead]}
   ]},
   {id:'submissions',title:'Submissions',icon:'submission-group',tone:'emerald',items:[
-    {title:'Component Submission',icon:'send',permissions:['components.read','components.submit','tracking.read','tracking.record','reports.monitor']},
+    {title:'Component Submission',icon:'send',permissions:['components.read','components.submit','tracking.read','tracking.record','reports.monitor',coordinatorRead]},
     {title:'Incoming Components',icon:'inbox',permissions:['component.receive']},
+    {title:'Incoming Readiness',icon:'inbox',permissions:[coordinatorRead]},
     {title:'Submission Readiness',icon:'checklist',permissions:finalRead},
     {title:'Main Report Submission',icon:'upload',permissions:finalRead}
   ]},

@@ -22,7 +22,7 @@ import { ExtensionRequestComponent } from './extension-request.component';
 
     @if (page() === 'Deadline Extensions') {
       <div class="page-actions"><button class="secondary" type="button" (click)="load()">Refresh</button></div>
-      @if (!loading()) {
+      @if (!loading() && (!sessionCoordinator() || extensionTasks().length)) {
         <section class="setup-card extension-entry"><h3>Request deadline extension</h3><p>Select a report task, enter the proposed deadline and explain the request.</p><app-extension-request [obligations]="extensionTasks()" [pendingIds]="pendingExtensionIds()" (submitted)="extensionSubmitted()" /></section>
       }
       <section class="tracker-panel"><div class="panel-heading"><div><h3>Extension register</h3><span>{{ extensions().length }} requests</span></div></div><div class="table-wrap"><table><thead><tr><th>Report / obligation</th><th>Period</th><th>Current deadline</th><th>Requested deadline</th><th>Request</th><th>Status</th><th>Decision</th></tr></thead><tbody>
@@ -66,6 +66,7 @@ export class OperationsPagesComponent implements OnChanges {
   protected extensionSubmitted() { this.message.set('Extension request submitted. Awaiting approval.'); this.load(); }
   ngOnChanges(){this.load();}
   protected canManage(){return this.session.user()?.permissions.includes('extensions.review')??false;} protected canAdmin(){return this.session.user()?.permissions.includes('administration.manage')??false;}
+  protected sessionCoordinator() { return this.session.user()?.permissions.includes('reports.coordinate') ?? false; }
   protected load(){this.loading.set(true);this.error.set('');const fail=(e:unknown)=>{this.loading.set(false);this.error.set(apiError(e));};const page=this.page();if(page==='Deadline Extensions'){forkJoin({extensions:this.api.extensions(),dashboard:this.api.getDashboard()}).subscribe({next:data=>{this.extensions.set(data.extensions);this.extensionTasks.set(data.dashboard.upcoming.filter(task=>task.canRecordSending));this.loading.set(false);},error:fail});return;}if(page==='Reminder Settings'){forkJoin({policies:this.api.reminderPolicies(),deliveries:this.api.notificationDeliveries(),reports:this.api.reports()}).subscribe({next:data=>{this.policies.set(data.policies);this.deliveries.set(data.deliveries);this.reports.set(data.reports);this.loading.set(false);},error:fail});return;}this.api.analytics().subscribe({next:data=>{this.analytics.set(data);this.loading.set(false);this.loadCalendar();},error:fail});}
   protected decide(item:ExtensionItem,decision:string,reason:string){if(!reason.trim()){this.error.set('Enter a decision reason.');return;}this.run(this.api.decideExtension(item.id,{decision,reason}),`Extension ${decision.toLowerCase()}.`);}
   protected savePolicy(form:NgForm){if(form.invalid)return;this.run(this.api.createReminderPolicy(this.policy),'Reminder policy saved.',()=>{form.resetForm({...this.policy,name:''});});}

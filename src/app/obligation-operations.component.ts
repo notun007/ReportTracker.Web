@@ -91,12 +91,14 @@ import { EvidenceItem, Obligation, ObligationActions, ReceiptItem } from './dash
         }
         @if (receiptOnly() || tab() === 'Receipt') {
           <section><h3>{{ receiptOnly() ? 'Receipt action' : permissions.isExternalReceipt ? 'Submission recipient acknowledgment' : 'Internal receipt confirmation' }}</h3>
-            @if (permissions.canConfirmReceipt) {
+            @if (permissions.canConfirmReceipt && !readOnly()) {
               <p>{{ receiptOnly() ? 'Record when your division actually received the component. Confirming receipt acknowledges the delivery.' : permissions.isExternalReceipt ? 'Coordinator action: record when the submission recipient acknowledged receipt. Use the actual acknowledgment received.' : 'Receiving officer action: confirm when your division received the input. The sending officer cannot confirm their own handover.' }}</p>
               <form #receiptForm="ngForm" (ngSubmit)="saveReceipt(receiptForm)"><label>{{ receiptOnly() ? 'Actual received time (Asia/Dhaka)' : 'Received time (Asia/Dhaka)' }}<input type="datetime-local" name="received" [(ngModel)]="receipt.receivedLocal" required></label><label class="checkbox"><input type="checkbox" name="disputed" [(ngModel)]="receipt.isDisputed">Receipt is disputed</label>
                 @if (receipt.isDisputed) { <label>Dispute reason<textarea name="reason" [(ngModel)]="receipt.reason" required maxlength="1000"></textarea></label> }
                 <button class="primary" type="submit" [disabled]="busy() || receiptForm.invalid">{{ receiptOnly() && receipt.isDisputed ? 'Record dispute' : permissions.isExternalReceipt ? 'Record recipient acknowledgment' : 'Confirm receipt' }}</button>
               </form>
+            } @else if (readOnly()) {
+              <p class="receipt-next">{{ permissions.hasSending ? 'The assigned receiving officer can confirm receipt in Incoming Components.' : 'The preparing officer must record dispatch before receipt can be confirmed.' }}</p>
             } @else if (receiptOnly()) {
               <p class="receipt-next">{{ permissions.hasSending ? 'Your account can review receipt history for this task. A designated receiving officer who did not prepare the component or record its dispatch can confirm receipt.' : 'The preparing officer must record dispatch before an eligible receiving officer can confirm receipt.' }}</p>
             } @else {
@@ -130,7 +132,7 @@ import { EvidenceItem, Obligation, ObligationActions, ReceiptItem } from './dash
   `
 })
 export class ObligationOperationsComponent implements OnInit {
-  readonly row = input.required<Obligation>(); readonly reportId = input.required<string>(); readonly receiptOnly = input(false); readonly closed = output<void>(); readonly changed = output<void>();
+  readonly row = input.required<Obligation>(); readonly reportId = input.required<string>(); readonly receiptOnly = input(false); readonly readOnly = input(false); readonly closed = output<void>(); readonly changed = output<void>();
   private readonly api = inject(DashboardService);
   protected readonly tab = signal('Evidence'); protected readonly evidence = signal<EvidenceItem[]>([]);
   protected readonly receipts = signal<ReceiptItem[]>([]); protected readonly actions = signal<ObligationActions | null>(null);
@@ -159,7 +161,7 @@ export class ObligationOperationsComponent implements OnInit {
   protected chooseFile(event: Event) { this.file = (event.target as HTMLInputElement).files?.[0] ?? null; }
   protected upload() { if (!this.file || !this.actions()?.canUploadEvidence || this.busy()) return; this.run(this.api.uploadEvidence(this.row().id, this.file), 'Evidence uploaded. Awaiting review by another coordinator.', () => { this.file = null; }); }
   protected decide(item: EvidenceItem, decision: string) { if (!item.canReview || this.busy()) return; this.run(this.api.decideEvidence(item.id, decision, decision === 'Rejected' ? 'Rejected during review' : null), `Evidence ${decision.toLowerCase()}.`); }
-  protected saveReceipt(form: NgForm) { if (form.invalid || !this.actions()?.canConfirmReceipt || this.busy()) return; this.run(this.api.confirmReceipt(this.row().id, { receivedAtUtc: new Date(this.receipt.receivedLocal + '+06:00').toISOString(), isDisputed: this.receipt.isDisputed, reason: this.receipt.reason || null }), 'Receipt status saved.', () => { this.receipt = { receivedLocal: '', isDisputed: false, reason: '' }; }); }
+  protected saveReceipt(form: NgForm) { if (form.invalid || this.readOnly() || !this.actions()?.canConfirmReceipt || this.busy()) return; this.run(this.api.confirmReceipt(this.row().id, { receivedAtUtc: new Date(this.receipt.receivedLocal + '+06:00').toISOString(), isDisputed: this.receipt.isDisputed, reason: this.receipt.reason || null }), 'Receipt status saved.', () => { this.receipt = { receivedLocal: '', isDisputed: false, reason: '' }; }); }
   protected assignReceiver(form: NgForm) { if (form.invalid || !this.actions()?.canAssignReceiver || this.busy()) return; this.run(this.api.assignReceivingDivision(this.row().id, this.receivingDivisionId), 'Receiving division assigned.'); }
   protected amend(form: NgForm) { if (form.invalid || !this.actions()?.canAmendStatus || this.busy()) return; this.run(this.api.amendStatus(this.row().id, this.amendment), 'Status amendment recorded.'); }
   private run(request: Observable<unknown>, message: string, done?: () => void) { this.busy.set(true); this.error.set(''); this.message.set(''); request.subscribe({ next: () => { this.busy.set(false); this.message.set(message); done?.(); this.changed.emit(); this.load(); }, error: error => { this.busy.set(false); this.error.set(apiError(error)); } }); }

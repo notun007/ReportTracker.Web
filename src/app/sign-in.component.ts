@@ -37,7 +37,7 @@ import { SessionService, apiError } from './dashboard.service';
           </button>
         </div>
         @if (session.setupRequired()) {
-          <small>Use at least 12 characters. This account receives separate System Administrator and Report Coordinator roles.</small>
+          <small>Use at least 12 characters. This account receives separate System Administrator and Reporting Administrator roles.</small>
           <label>Setup key <small>Required outside local development</small><input type="password" name="setupKey" [(ngModel)]="fields.setupKey" autocomplete="off"></label>
         }
         <button class="primary" type="submit" [disabled]="busy() || form.invalid">{{ busy() ? 'Please wait…' : session.setupRequired() ? 'Create workspace' : 'Sign in' }}</button>

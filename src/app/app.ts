@@ -1,6 +1,7 @@
 import { SidebarNavigationComponent } from './sidebar-navigation.component';
 import { administrationDestinations, readSidebarState, sidebarGroups, sidebarStorageKey } from './sidebar-menu';
 import { ComponentTeamsComponent } from './component-teams.component';
+import { CoordinatorReportsComponent } from './coordinator-reports.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
@@ -25,7 +26,7 @@ function incomingDeadlineBucket(dueAtUtc: string, today: string) {
 }
 
 @Component({
-  imports: [SidebarNavigationComponent, CommonModule, FormsModule, SignInComponent, WorkspaceSetupComponent, AdministrationComponent, ComponentTeamsComponent, ObligationOperationsComponent, SubmissionReadinessDetailsComponent, OperationsPagesComponent],
+  imports: [SidebarNavigationComponent, CommonModule, FormsModule, SignInComponent, WorkspaceSetupComponent, AdministrationComponent, ComponentTeamsComponent, CoordinatorReportsComponent, ObligationOperationsComponent, SubmissionReadinessDetailsComponent, OperationsPagesComponent],
   selector: 'app-root', styleUrl: './app.scss', templateUrl: './app.html'
 })
 export class App {
@@ -71,8 +72,15 @@ export class App {
   protected readonly divisions = computed(() => [...new Map((this.dashboard()?.upcoming ?? []).filter(row => row.divisionId && row.division).map(row => [row.divisionId, { id: row.divisionId, name: row.division }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
   protected readonly reports = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.report)));
   protected readonly owners = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.owner.split('·')[0].trim())));
+  protected readonly incomingView = computed(() => ['Incoming Components','Incoming Readiness'].includes(this.view()));
+  protected readonly coordinatorDirectoryView = computed(() => ['Report Profile','Reporting Cycles','Submission Recipient'].includes(this.view()));
   private readonly incomingRows = computed(() => (this.dashboard()?.upcoming ?? [])
-    .filter(row => row.type === 'Internal' && row.isAssignedReceiver));
+    .filter(row => row.type === 'Internal' && (this.view() === 'Incoming Readiness' ? row.isCoordinatorVisible : row.isAssignedReceiver)));
+  protected readonly coordinatorViewOnly = computed(() => {
+    const permissions = this.session.user()?.permissions ?? [];
+    return permissions.includes('reports.coordinate') && !permissions.some(permission =>
+      ['components.submit','report.submit','tracking.record','responsibilities.manage','evidence.review'].includes(permission));
+  });
   protected readonly incomingReports = computed(() => {
     const reports = new Map(this.incomingRows().map(row =>
       [row.reportId, { id: row.reportId, label: row.reportCode ? row.reportCode + ' — ' + row.report : row.report }]));
@@ -90,13 +98,13 @@ export class App {
   });
   protected readonly filtered = computed(() => {
     const filter = this.activeFilter(); const term = this.search().trim().toLowerCase(); const view = this.view();
-    const incoming = view === 'Incoming Components';
+    const incoming = this.incomingView();
     const report = this.reportFilter();
     const period = this.periodFilter();
     const deadline = this.deadlineFilter();
     const today = incoming && deadline !== 'All dates' ? dhakaDeadlineDate.format(new Date()) : '';
     return (incoming ? this.incomingRows() : this.dashboard()?.upcoming ?? []).filter(row =>
-      (view !== 'Component Submission' || (row.type === 'Internal' && (row.isAssignedToMe || row.canRecordSending))) &&
+      (view !== 'Component Submission' || (row.type === 'Internal' && (row.isAssignedToMe || row.canRecordSending || row.isCoordinatorVisible))) &&
       (!['Submission Readiness', 'Main Report Submission'].includes(view) || row.type === 'BB') &&
       (filter === 'All' || (filter === 'My Pending' && row.isAssignedToMe && row.sendingStatus !== 'Sent') || row.timeliness === filter || row.type === filter || row.sendingStatus === filter ||
         (filter === 'Evidence Pending' && ['Missing', 'Provided', 'Rejected'].includes(row.evidenceStatus))) &&
@@ -141,7 +149,7 @@ export class App {
     this.periodFilter.set('');
   }
   protected clearFilters() { this.search.set(''); this.activeFilter.set('All'); this.divisionFilter.set('All divisions'); this.setReportFilter('All reports'); this.ownerFilter.set('All owners'); this.deadlineFilter.set('All dates'); }
-  protected openRecord(row: Obligation) { if (this.view() === 'Incoming Components' || this.view() === 'Submission Readiness' || !row.canRecordSending || (row.type === 'BB' && !row.isReadyForSubmission)) return; this.form = { ...this.emptyForm(), recipient: row.recipient }; this.recordError.set(''); this.selected.set(row); }
+  protected openRecord(row: Obligation) { if (this.incomingView() || this.view() === 'Submission Readiness' || !row.canRecordSending || (row.type === 'BB' && !row.isReadyForSubmission)) return; this.form = { ...this.emptyForm(), recipient: row.recipient }; this.recordError.set(''); this.selected.set(row); }
   protected closeRecord(event?: Event) { if (this.saving()) { event?.preventDefault(); return; } this.selected.set(null); }
   protected saveRecord(form: NgForm) {
     const row = this.selected(); if (!row || form.invalid || this.saving()) return;

@@ -26,6 +26,7 @@
       @if (view() === 'Report Configuration') { @defer (on immediate) { <app-workspace-setup (changed)="reload()" /> } @loading { <p role="status" class="loading-inline">Loading report configuration…</p> } }
       @else if (administrationView()) { @defer (on immediate) { <app-administration [initialScreen]="administrationScreen()" (screenChanged)="administrationSelected($event)" /> } @loading { <p role="status" class="loading-inline">Loading administration…</p> } }
       @else if (view() === 'Component Teams') { @defer (on immediate) { <app-component-teams /> } }
+      @else if (coordinatorDirectoryView()) { @defer (on immediate) { <app-coordinator-reports [page]="view()" /> } }
       @else {
         @if (loading()) { <p role="status" class="loading-inline">Refreshing authorized work…</p> }
         @if (dashboard(); as data) {
@@ -40,7 +41,7 @@
           @if (view() === 'Deadline Extensions' || view() === 'Reminder Settings' || view() === 'Reporting Calendar') {
             <app-operations-pages [page]="view()" />
           } @else {
-            @let incoming = view() === 'Incoming Components';
+            @let incoming = incomingView();
             <section class="filter-panel" [class.incoming-filters]="incoming" aria-label="Work queue filters">
               <label>Division<select [ngModel]="divisionFilter()" (ngModelChange)="divisionFilter.set($event)"><option>All divisions</option>@for (division of divisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }</select></label>
               <label>Report
@@ -101,6 +102,8 @@
                       <button class="link-button" type="button" (click)="openOperations(row)">View receipt</button>
                     } @else if (view() === 'Submission Readiness') {
                       <button class="link-button" type="button" (click)="readinessRow.set(row)">View readiness</button>
+                    } @else if (coordinatorViewOnly() && row.isCoordinatorVisible) {
+                      <button class="link-button" type="button" (click)="openHistory(row)">View submission history</button>
                     } @else {
                       @if (row.canRecordSending || (row.type === 'BB' && row.sendingStatus !== 'Sent')) {
                         <button class="outline" type="button" [disabled]="!row.canRecordSending || (row.type === 'BB' && !row.isReadyForSubmission)" [title]="row.type === 'BB' && !row.isReadyForSubmission ? 'Awaiting required component receipt and evidence verification' : !row.canRecordSending ? 'Only an authorized submitting officer can record submission' : 'Record sending'" (click)="openRecord(row)">{{ row.type === 'BB' ? 'Record submission' : 'Open' }}</button>
@@ -130,7 +133,7 @@
   <dialog #historyDialog class="modal history-modal" aria-labelledby="history-title" (cancel)="historyRow.set(null)"><div class="modal-header"><div><h2 id="history-title">Submission history</h2><p>{{ row.report }} · {{ row.obligation }}</p></div><button class="icon-button" type="button" (click)="historyRow.set(null)" aria-label="Close history">×</button></div><div class="history-content">@if (historyLoading()) { <p role="status">Loading history…</p> }@if (historyError()) { <p class="error-banner" role="alert">{{ historyError() }}</p> }@for (item of history(); track item.id) { <article class="history-item"><strong>{{ item.isPartial ? 'Partial submission' : 'Complete submission' }} · {{ item.channel }}</strong><p>Actual submission: {{ item.actualSentAtUtc | date:'dd MMM y, HH:mm':'+0600' }}</p><p>Recorded {{ item.recordedAtUtc | date:'dd MMM y, HH:mm':'+0600' }} by {{ item.actor }}</p><p>{{ row.type === 'BB' ? 'Submission recipient' : 'Recipient' }}: {{ item.recipient }}</p>@if (item.reference) { <p>Reference: {{ item.reference }}</p> }@if (item.scopeNames) { <p>Components: {{ item.scopeNames }}</p> }@if (item.trackingRemarks) { <p>{{ item.trackingRemarks }}</p> }</article> } @empty { @if (!historyLoading() && !historyError()) { <p>No submission records yet.</p> } }</div></dialog>
 }
 @if (operationsRow(); as row) {
-  <dialog #operationsDialog class="modal operations-modal" aria-labelledby="obligation-operations-title" (cancel)="closeOperations()"><app-obligation-operations [row]="row" [reportId]="row.reportId" [receiptOnly]="view() === 'Incoming Components'" (closed)="closeOperations()" (changed)="reload()" /></dialog>
+  <dialog #operationsDialog class="modal operations-modal" aria-labelledby="obligation-operations-title" (cancel)="closeOperations()"><app-obligation-operations [row]="row" [reportId]="row.reportId" [receiptOnly]="incomingView()" [readOnly]="view() === 'Incoming Readiness'" (closed)="closeOperations()" (changed)="reload()" /></dialog>
 }
 @if (readinessRow(); as row) {
   <dialog #readinessDialog class="modal readiness-modal" aria-labelledby="submission-readiness-title" (cancel)="readinessRow.set(null)">

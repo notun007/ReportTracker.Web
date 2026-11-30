@@ -28,7 +28,7 @@ export class ReportResponsibilityAssignmentsComponent {
   protected readonly pendingUnassign = signal<AssignmentSection | null>(null);
   protected readonly unassigning = signal(false);
   protected readonly sections: AssignmentSection[] = [
-    { key: 'controller', label: 'Coordinating division', responsibility: 'Report Controller' },
+    { key: 'controller', label: 'Coordinating division', responsibility: 'Report Coordinator' },
     { key: 'receiver', label: 'Receiving division', responsibility: 'Report Receiver' },
     { key: 'finalSubmission', label: 'Final submitting division', responsibility: 'Final Submission' },
   ];

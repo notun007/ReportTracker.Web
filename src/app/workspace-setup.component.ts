@@ -342,7 +342,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected readonly editError = signal('');
   protected readonly editFieldErrors = signal<Partial<Record<ReportEditField, string>>>({});
   protected readonly editDivisionFields = [
-    { key: 'ownerDivisionId', label: 'Coordinating division', lock: 'coordinating', responsibility: 'Report Controller' },
+    { key: 'ownerDivisionId', label: 'Coordinating division', lock: 'coordinating', responsibility: 'Report Coordinator' },
     { key: 'receivingDivisionId', label: 'Receiving division', lock: 'receiving', responsibility: 'Report Receiver' },
     { key: 'submittingDivisionId', label: 'Final submitting division', lock: 'finalSubmitting', responsibility: 'Final Submission' }
   ] as const;

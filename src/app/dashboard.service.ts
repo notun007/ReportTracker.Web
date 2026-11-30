@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, switchMap, tap, throwError, timeout, TimeoutError } from 'rxjs';
-import type { ReportConfigurationUpdate } from './dashboard.models';
+import type { CoordinatorReportProfile, ReportConfigurationUpdate } from './dashboard.models';
 import { ComponentTeamDirectory, ReportResponsibilityAssignments, SaveReportResponsibilityAssignments, WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, SchedulePresetItem, SchedulePresetPeriod, DivisionItem, ComponentContributor, Lookup, SubmissionDestination, SubmissionRecipient, ReceivingOfficerDirectory, ObligationActions, ReceiptItem, ReportingCycle, DashboardSummary, SendingRecord, SendingHistory, SessionResponse, SessionUser, Lookups, ReportDefinition, UserItem, ComponentDefinition, SubmissionReadiness, EvidenceItem, ExtensionItem, ReminderPolicy, NotificationItem, CalendarItem, ManagementAnalytics, YearlyCyclePreview, YearlyCycleGenerationResult } from './dashboard.models';
 
 export const databaseUnavailableMessage = 'ReportTracker cannot connect to its database right now. Please retry. If the problem continues, contact your system administrator.';
@@ -52,6 +52,10 @@ export class DashboardService {
   history(id: string) { return this.http.get<SendingHistory[]>(`/api/obligations/${id}/history`); }
   lookups() { return this.http.get<Lookups>('/api/setup/lookups'); }
   reports() { return this.http.get<ReportDefinition[]>('/api/setup/reports'); }
+  coordinatedReports() { return this.http.get<ReportDefinition[]>('/api/setup/reports', { params: { coordinatorOnly: true } }); }
+  coordinatorProfile(reportId: string) {
+    return this.http.get<CoordinatorReportProfile>(`/api/setup/reports/${reportId}/coordinator-profile`);
+  }
   submissionRecipients() { return this.http.get<SubmissionRecipient[]>('/api/setup/submission-recipients'); }
   createSubmissionRecipient(name: string) { return this.http.post<Lookup>('/api/setup/submission-recipients', {name}); }
   createSubmissionDepartment(recipientId: string, name: string) { return this.http.post<Lookup>(`/api/setup/submission-recipients/${recipientId}/departments`, {name}); }

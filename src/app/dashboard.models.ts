@@ -1,6 +1,7 @@
 export interface Obligation {
   id: string; cycleId: string; reportId: string; report: string; period: string; obligation: string;
   reportCode?: string | null; periodStart?: string | null;
+  isCoordinatorVisible?: boolean;
   type: 'Internal' | 'BB' | 'Correction'; owner: string; divisionId: string; division: string; dueAtUtc: string;
   timeliness: string; sendingStatus: string; receiptStatus: string; evidenceStatus: string;
   recipient: string; rowVersion: string; canRecordSending: boolean; isAssignedToMe: boolean; isAssignedReceiver?: boolean;
@@ -25,6 +26,11 @@ export interface Lookup { id: string; name: string; }
 export interface DivisionItem extends Lookup { code: string; isActive: boolean; }
 export interface ReportTypeItem { id: number; name: string; }
 export interface Lookups { divisions: Lookup[]; officers: (Lookup & { divisionId: string })[]; reportTypes: ReportTypeItem[]; }
+export interface CoordinatorReportProfile {
+  lookups: Lookups;
+  recipients: SubmissionRecipient[];
+  responsibilities: { id: string; role: string; primary: string | null; alternate: string | null }[];
+}
 export interface SubmissionRecipient extends Lookup { departments: Lookup[]; }
 export interface SubmissionDestination { submissionRecipientId: string; submissionDepartmentIds: string[]; }
 export interface ReportConfigurationUpdate extends SubmissionDestination {

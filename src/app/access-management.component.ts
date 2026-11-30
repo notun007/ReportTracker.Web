@@ -26,7 +26,14 @@ export class AccessManagementComponent implements OnChanges {
   protected add(){this.assignments.push({roleId:'',scope:'',divisionId:null,reportDefinitionId:null});}
   protected changeScope(row:RoleAssignment){row.divisionId=null;row.reportDefinitionId=null;}
   protected globalOnly(row:RoleAssignment){const r=this.catalog()?.roles.find(r=>r.id===row.roleId);return r?.permissions.some(code=>this.catalog()?.permissions.some(p=>p.code===code&&p.globalOnly))??false;}
-  protected valid(){return this.assignments.every(r=>!!r.roleId&&(['Global','Division','Report','DivisionReport'].includes(r.scope))&&(!this.globalOnly(r)||r.scope==='Global')&&(!['Division','DivisionReport'].includes(r.scope)||!!r.divisionId)&&(!['Report','DivisionReport'].includes(r.scope)||!!r.reportDefinitionId));}
+  protected scopes(row: RoleAssignment) {
+    if (this.catalog()?.roles.find(role => role.id === row.roleId)?.code === 'REPORT_COORDINATOR')
+      return [{ value: 'Unscoped', label: 'No report assigned' }, { value: 'Report', label: 'Report' }];
+    const global = { value: 'Global', label: 'Global' };
+    return this.globalOnly(row) ? [global] : [global, { value: 'Division', label: 'Division' },
+      { value: 'Report', label: 'Report' }, { value: 'DivisionReport', label: 'Division within report' }];
+  }
+  protected valid(){return this.assignments.every(r=>!!r.roleId&&this.scopes(r).some(scope=>scope.value===r.scope)&&(!['Division','DivisionReport'].includes(r.scope)||!!r.divisionId)&&(!['Report','DivisionReport'].includes(r.scope)||!!r.reportDefinitionId));}
   protected saveAccess(){const a=this.access();if(!a||!this.valid()||this.busy())return;this.busy.set(true);this.error.set('');this.http.put('/api/access/users/'+a.userId,{assignments:this.assignments,rowVersion:a.rowVersion}).subscribe({next:()=>{this.success('Access saved.');this.saved.emit();this.loadUser();this.session.load().subscribe({error:()=>{}});},error:e=>this.fail(e)});}
   protected division(id:string|null){return this.catalog()?.divisions.find(d=>d.id===id)?.name??id??'';}
   protected report(id:string|null){return this.catalog()?.reports.find(d=>d.id===id)?.name??id??'';}
