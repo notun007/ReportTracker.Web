@@ -26,6 +26,7 @@ export function apiError(error: unknown): string {
 export class SessionService {
   private readonly http = inject(HttpClient);
   readonly user = signal<SessionUser | null>(null);
+  can(capability: string) { return this.user()?.capabilities?.includes(capability) ?? false; }
   readonly setupRequired = signal(false);
   readonly available = signal(false);
   readonly connectionIssue = signal<'database' | 'timeout' | 'api' | 'unexpected' | null>(null);

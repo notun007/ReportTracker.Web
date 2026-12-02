@@ -1,5 +1,5 @@
 import { SidebarNavigationComponent } from './sidebar-navigation.component';
-import { administrationDestinations, readSidebarState, sidebarGroups, sidebarStorageKey } from './sidebar-menu';
+import { administrationDestinations, readSidebarState, sidebarStorageKey } from './sidebar-menu';
 import { ComponentTeamsComponent } from './component-teams.component';
 import { CoordinatorReportsComponent } from './coordinator-reports.component';
 import { CommonModule } from '@angular/common';
@@ -62,7 +62,9 @@ export class App {
   private readonly readinessDialog = viewChild<ElementRef<HTMLDialogElement>>('readinessDialog');
   protected form = this.emptyForm();
   protected readonly today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Asia/Dhaka' }).format(new Date());
-  protected readonly navigationGroups = computed(() => sidebarGroups(this.session.user()?.permissions ?? []));
+  protected readonly navigationGroups = computed(() => this.session.user()?.navigation ?? []);
+  protected readonly viewLabel = computed(() => this.navigationGroups().flatMap(group => group.items)
+    .find(item => item.title === this.view())?.label ?? this.view());
   protected readonly administrationScreen = computed(() => administrationDestinations[this.view()] ?? null);
   protected readonly administrationView = computed(() => this.administrationScreen() !== null);
   protected administrationSelected(screen: string) {
@@ -77,9 +79,7 @@ export class App {
   private readonly incomingRows = computed(() => (this.dashboard()?.upcoming ?? [])
     .filter(row => row.type === 'Internal' && (this.view() === 'Incoming Readiness' ? row.isCoordinatorVisible : row.isAssignedReceiver)));
   protected readonly coordinatorViewOnly = computed(() => {
-    const permissions = this.session.user()?.permissions ?? [];
-    return permissions.includes('reports.coordinate') && !permissions.some(permission =>
-      ['components.submit','report.submit','tracking.record','responsibilities.manage','evidence.review'].includes(permission));
+    return this.session.can('coordinateReports') && !this.session.can('operateSubmissions');
   });
   protected readonly incomingReports = computed(() => {
     const reports = new Map(this.incomingRows().map(row =>
@@ -129,14 +129,18 @@ export class App {
       if (user) {
         const saved = readSidebarState(user.id);
         const allowed = this.navigationGroups().some(group => group.items.some(item => item.title === saved?.activeView));
-        this.view.set(allowed && saved ? saved.activeView : 'Reporting Overview');
+        this.view.set(allowed && saved ? saved.activeView : this.defaultView());
         this.reload();
       }
       this.ready.set(true); }, error: error => { this.ready.set(true); this.error.set(apiError(error)); } });
   }
   protected signedIn() {
     try { localStorage.removeItem(sidebarStorageKey(this.session.user()?.id ?? '')); } catch { /* Storage is optional. */ }
-    this.view.set('Reporting Overview'); this.reload();
+    this.view.set(this.defaultView()); this.reload();
+  }
+  private defaultView() {
+    const items = this.navigationGroups().flatMap(group => group.items);
+    return items.find(item => item.title === 'Reporting Overview')?.title ?? items[0]?.title ?? '';
   }
   protected reload() {
     this.loading.set(true); this.error.set('');

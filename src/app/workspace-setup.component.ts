@@ -315,11 +315,14 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected get tabs(): {id:SetupTab; label:string}[] { return ([
     {id:'reports',label:'Directory'}, {id:'create',label:'Create'}, {id:'cycles',label:'Cycles'}, {id:'assignments',label:'Responsibilities'},
     {id:'components',label:'Components'}, {id:'profile',label:'Profile'}
-  ] as {id:SetupTab;label:string}[]).filter(t=>{const code=({create:'reports.manage',cycles:'cycles.manage',assignments:'responsibilities.manage',components:'components.manage'} as Record<string,string>)[t.id];return !code||!!this.session.user()?.permissions.includes(code);}); }
+  ] as {id:SetupTab;label:string}[]).filter(t=>{
+    const capability = ({create:'manageReports',cycles:'manageCycles',assignments:'manageResponsibilities',components:'manageComponents'} as Partial<Record<SetupTab,string>>)[t.id];
+    return !capability || this.session.can(capability);
+  }); }
   protected readonly activeTab = signal<SetupTab>('reports');
   protected readonly selectedReportId = signal('');
   protected readonly selectedReport = computed(() => this.reports().find(report => report.id === this.selectedReportId()));
-  protected readonly canGenerateCycles = computed(() => this.session.user()?.permissions.some(permission => permission === 'cycles.manage') ?? false);
+  protected readonly canGenerateCycles = computed(() => this.session.can('manageCycles'));
   protected readonly componentsOpened = signal(false);
   private readonly componentEditor = viewChild(ReportComponentEditorComponent);
   readonly changed = output<void>();

@@ -20,7 +20,11 @@ export interface SendingHistory {
   id: string; actualSentAtUtc: string; recordedAtUtc: string; actor: string; recipient: string;
   channel: string; reference: string | null; isPartial: boolean; scopeNames: string | null; trackingRemarks: string | null;
 }
-export interface SessionUser { id: string; displayName: string; email: string; divisionId: string; permissions: string[]; }
+export interface SessionUser {
+  id: string; displayName: string; email: string; divisionId: string;
+  navigation: import('./sidebar-menu').SidebarGroup[];
+  capabilities: string[];
+}
 export interface SessionResponse { setupRequired: boolean; user: SessionUser | null; }
 export interface Lookup { id: string; name: string; }
 export interface DivisionItem extends Lookup { code: string; isActive: boolean; }

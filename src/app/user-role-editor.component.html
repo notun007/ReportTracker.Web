@@ -7,19 +7,9 @@
     <div class="roles-heading"><div><h3>Roles <span class="count">{{selectedIds().length}} selected</span></h3><p>Select the roles this user needs.</p></div><label class="role-search"><app-menu-icon name="search" /><input type="search" aria-label="Search roles" placeholder="Find a role…" [ngModel]="query()" (ngModelChange)="query.set($event)"></label></div>
     @if(!user().isActive){<p class="inactive-note">This account is inactive. Assigned roles do not currently grant access.</p>}
     <fieldset class="roles-list" [disabled]="blocked()"><legend class="sr-only">Roles for {{user().displayName}}</legend>
-      @for(role of roles();track role.id){<label class="role-choice" [class.selected]="selectedIds().includes(role.id)" [class.inactive-role]="!role.isActive"><input type="checkbox" [attr.aria-label]="role.name" [ngModel]="selectedIds().includes(role.id)" (ngModelChange)="toggle(role,$event)" [disabled]="blocked()||!selectable(role)"><span class="role-icon"><app-menu-icon [name]="role.code==='SYS_ADMIN'?'settings':role.code==='COMPONENT_RECEIVER'?'inbox':role.code==='REPORT_PREPARER'?'report-settings':role.code==='FINAL_SUBMITTER'?'send':'shield'" /></span><span class="role-copy"><strong>{{role.name}}</strong><span>{{description(role)}}</span>@if(!role.isActive){<small>Inactive role</small>}</span><span class="selection-state">{{selectedIds().includes(role.id)?'Assigned':'Not assigned'}}</span></label>}
+      @for(role of roles();track role.id){<label class="role-choice" [class.selected]="selectedIds().includes(role.id)" [class.inactive-role]="!role.isActive"><input type="checkbox" [attr.aria-label]="role.name" [ngModel]="selectedIds().includes(role.id)" (ngModelChange)="toggle(role,$event)" [disabled]="blocked()||!selectable(role)"><span class="role-icon"><app-menu-icon name="shield" /></span><span class="role-copy"><strong>{{role.name}}</strong><span>{{description(role)}}</span>@if(!role.isActive){<small>Inactive role</small>}</span><span class="selection-state">{{selectedIds().includes(role.id)?'Assigned':'Not assigned'}}</span></label>}
       @empty{<div class="empty"><app-menu-icon name="search" /><p>{{query()?'No roles match your search.':'No roles are available.'}}</p>@if(query()){<button type="button" (click)="query.set('')">Clear search</button>}</div>}
     </fieldset>
-    @if (coordinatorSelected()) {
-      <fieldset class="roles-list" [disabled]="blocked()">
-        <legend>Reports for this coordinator (optional)</legend>
-        @if (!selectedCoordinatorReports().length) { <p>You can save the role now and assign reports later.</p> }
-        @for (report of data.coordinatorReports ?? []; track report.id) {
-          <label class="checkbox"><input type="checkbox" [ngModel]="selectedCoordinatorReports().includes(report.id)"
-            (ngModelChange)="toggleCoordinatorReport(report.id,$event)"> {{ report.code }} — {{ report.name }}</label>
-        } @empty { <p>No reports are available to assign.</p> }
-      </fieldset>
-    }
     <footer class="save-bar"><span class="save-status" [class.pending]="dirty()"><i></i>{{reloadRequired()?'Reload to confirm saved roles':dirty()?'Unsaved changes':'Assignments are up to date'}}</span><div>@if(drawer()){<button type="button" class="quiet" (click)="requestClose()" [disabled]="busy()">Cancel</button>}@else{<button type="button" class="quiet" (click)="discard()" [disabled]="blocked()||!dirty()">Discard changes</button>}<button type="button" class="save-button" (click)="save()" [disabled]="blocked()||!dirty()"><app-menu-icon name="check" />{{busy()?'Saving…':'Save assignments'}}</button></div></footer>
   }
 </section>

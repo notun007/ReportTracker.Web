@@ -29,7 +29,7 @@
 
   @switch (active()) {
     @case ('divisions') {
-      <form class="report-inline-fields" #form="ngForm" (ngSubmit)="addDivision(form)">
+      @if (can('manageDivisions')) { <form class="report-inline-fields" #form="ngForm" (ngSubmit)="addDivision(form)">
         <label class="report-field"><span>Division code</span>
           <input name="code" [(ngModel)]="division.code" (ngModelChange)="clearDuplicate('code')" required maxlength="40"
             [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'code' || null" [attr.aria-describedby]="duplicate()?.field === 'code' ? 'admin-duplicate' : null">
@@ -38,10 +38,10 @@
           <input name="name" [(ngModel)]="division.name" required maxlength="150" [disabled]="busy()">
         </label>
         <div class="entry-actions"><button class="primary" type="submit" [disabled]="form.invalid || entryBlocked() || !division.code.trim() || !division.name.trim()">Save division</button></div>
-      </form>
+      </form> }
     }
     @case ('users') {
-      @if(has('users.manage')) { <form class="report-inline-fields" #form="ngForm" (ngSubmit)="addUser(form)">
+      @if(can('manageUsers')) { <form class="report-inline-fields" #form="ngForm" (ngSubmit)="addUser(form)">
         <label class="report-field"><span>Employee ID</span>
           <input name="employeeId" [readonly]="!!editingUser()" [(ngModel)]="user.employeeId" (ngModelChange)="clearDuplicate('employeeId')" required maxlength="40"
             [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'employeeId' || null" [attr.aria-describedby]="duplicate()?.field === 'employeeId' ? 'admin-duplicate' : null">
@@ -124,7 +124,7 @@
                 <td>{{ divisionName(row.divisionId) }}</td>
                 <td><span class="status" [class.sent]="row.isActive">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
                 <td><div class="row-actions">
-                  @if(has('users.manage')) {
+                  @if(can('manageUsers')) {
                   <button type="button" class="link-button" (click)="editUser(row)">Edit user</button>
                   <button type="button" class="link-button" [disabled]="busy()" (click)="toggleUser(row)"
                     [attr.aria-label]="(row.isActive ? 'Deactivate ' : 'Activate ') + row.displayName">{{ row.isActive ? 'Deactivate' : 'Activate' }}</button>

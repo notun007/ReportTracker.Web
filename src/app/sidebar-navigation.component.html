@@ -10,7 +10,7 @@
         @for (item of group.items; track item.title) {
           <li><button class="menu-item" type="button" [class.item-current]="activeView()===item.title" [attr.aria-current]="activeView()===item.title ? 'page' : null" (click)="open(group,item.title)">
             <span class="gloss-icon item-icon" aria-hidden="true"><app-menu-icon [name]="item.icon" /></span>
-            <span class="item-label">{{item.title}}</span><span class="current-dot" aria-hidden="true"></span>
+            <span class="item-label">{{item.label}}</span><span class="current-dot" aria-hidden="true"></span>
           </button></li>
         }
       </ul>

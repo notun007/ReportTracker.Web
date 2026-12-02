@@ -1,4 +1,5 @@
 import { RoleAssignmentsComponent } from './role-assignments.component';
+import { administrationDestinations } from './sidebar-menu';
 import { AccessManagementComponent } from './access-management.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnChanges, OnInit, WritableSignal, computed, inject, input, output, signal } from '@angular/core';
@@ -18,7 +19,7 @@ type DuplicateField = 'code' | 'employeeId' | 'email' | 'organizationName' | 'de
 const directory = <T>(): Directory<T> => ({ rows: [], loading: true, error: '' });
 const normalize = (value: string) => value.trim().toLowerCase();
 const emptyUser = () => ({
-  employeeId: '', displayName: '', email: '', mobileNumber: '', divisionId: '', password: '', isCoordinator: false
+  employeeId: '', displayName: '', email: '', mobileNumber: '', divisionId: '', password: ''
 });
 
 @Component({
@@ -36,7 +37,7 @@ export class AdministrationComponent implements OnInit, OnChanges {
   protected readonly editingUser = signal<UserItem|null>(null);
   protected editUser(row:UserItem){this.editingUser.set(row);this.user={...emptyUser(),...row,mobileNumber:row.mobileNumber??'',password:''};}
   protected cancelEdit(){this.editingUser.set(null);this.user=emptyUser();}
-  protected has(code:string){return this.session.user()?.permissions.includes(code)??false;}
+  protected can(capability: string) { return this.session.can(capability); }
   private readonly destroyRef = inject(DestroyRef);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
@@ -52,13 +53,9 @@ export class AdministrationComponent implements OnInit, OnChanges {
   ] as const;
 
   protected get screens() {
-    return this.allScreens.filter(screen => {
-      if (screen.id === 'users') return this.has('users.manage');
-      if (screen.id === 'access') return this.has('roles.manage');
-      if (screen.id === 'roles') return this.has('roles.manage') || this.has('users.manage');
-      if (screen.id === 'divisions') return this.has('divisions.manage');
-      return this.has('administration.manage');
-    });
+    const destinations = this.session.user()?.navigation?.flatMap(group => group.items)
+      .map(item => administrationDestinations[item.title]) ?? [];
+    return this.allScreens.filter(screen => destinations.includes(screen.id));
   }
   protected get referenceScreens() {
     return this.screens.filter(item => !['users', 'access', 'roles'].includes(item.id));
@@ -115,9 +112,9 @@ export class AdministrationComponent implements OnInit, OnChanges {
   ngOnInit() {
     const requested = this.initialScreen();
     this.active.set(requested && this.screens.some(item=>item.id===requested) ? requested : this.referenceScreens[0]?.id ?? this.screens[0]?.id ?? 'divisions');
-    if(this.has('divisions.manage')||this.has('users.manage')||this.has('roles.manage'))this.loadDivisions();
-    if(this.has('users.manage')||this.has('roles.manage'))this.loadUsers();
-    if(this.has('administration.manage'))this.loadRecipients();
+    if (this.can('readDivisions')) this.loadDivisions();
+    if (this.can('readUsers')) this.loadUsers();
+    if (this.can('manageReference')) this.loadRecipients();
   }
 
   ngOnChanges() {
