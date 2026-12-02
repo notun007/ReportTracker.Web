@@ -1,5 +1,5 @@
 import { SidebarNavigationComponent } from './sidebar-navigation.component';
-import { administrationDestinations, readSidebarState, sidebarStorageKey } from './sidebar-menu';
+import { AdministrationScreen, readSidebarState, sidebarStorageKey } from './sidebar-menu';
 import { ComponentTeamsComponent } from './component-teams.component';
 import { CoordinatorReportsComponent } from './coordinator-reports.component';
 import { CommonModule } from '@angular/common';
@@ -63,13 +63,15 @@ export class App {
   protected form = this.emptyForm();
   protected readonly today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Asia/Dhaka' }).format(new Date());
   protected readonly navigationGroups = computed(() => this.session.user()?.navigation ?? []);
-  protected readonly viewLabel = computed(() => this.navigationGroups().flatMap(group => group.items)
-    .find(item => item.title === this.view())?.label ?? this.view());
-  protected readonly administrationScreen = computed(() => administrationDestinations[this.view()] ?? null);
+  private readonly navigationItems = computed(() => this.navigationGroups().flatMap(group => group.items));
+  private readonly activeItem = computed(() => this.navigationItems().find(item => item.title === this.view()));
+  protected readonly viewLabel = computed(() => this.activeItem()?.label ?? this.view());
+  protected readonly administrationScreen = computed(() => this.activeItem()?.administrationScreen ?? null);
   protected readonly administrationView = computed(() => this.administrationScreen() !== null);
-  protected administrationSelected(screen: string) {
-    const title = Object.keys(administrationDestinations).find(title => administrationDestinations[title] === screen);
-    if (title) this.navigate(title);
+  protected administrationSelected(screen: AdministrationScreen) {
+    if (this.administrationScreen() === screen) return;
+    const item = this.navigationItems().find(item => item.administrationScreen === screen);
+    if (item) this.navigate(item.title);
   }
   protected readonly divisions = computed(() => [...new Map((this.dashboard()?.upcoming ?? []).filter(row => row.divisionId && row.division).map(row => [row.divisionId, { id: row.divisionId, name: row.division }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
   protected readonly reports = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.report)));

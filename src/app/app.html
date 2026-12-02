@@ -24,8 +24,8 @@
     <div class="content">
       @if (error()) { <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="reload()">Retry</button></div> }
       @if (!view()) { <p>No screens are available for your account.</p> }
-      @else if (view() === 'Report Configuration') { @defer (on immediate) { <app-workspace-setup (changed)="reload()" /> } @loading { <p role="status" class="loading-inline">Loading report configuration…</p> } }
       @else if (administrationView()) { @defer (on immediate) { <app-administration [initialScreen]="administrationScreen()" (screenChanged)="administrationSelected($event)" /> } @loading { <p role="status" class="loading-inline">Loading administration…</p> } }
+      @else if (view() === 'Report Configuration') { @defer (on immediate) { <app-workspace-setup (changed)="reload()" /> } @loading { <p role="status" class="loading-inline">Loading report configuration…</p> } }
       @else if (view() === 'Component Teams') { @defer (on immediate) { <app-component-teams /> } }
       @else if (coordinatorDirectoryView()) { @defer (on immediate) { <app-coordinator-reports [page]="view()" /> } }
       @else {

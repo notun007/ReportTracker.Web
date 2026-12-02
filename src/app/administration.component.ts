@@ -1,5 +1,5 @@
 import { RoleAssignmentsComponent } from './role-assignments.component';
-import { administrationDestinations } from './sidebar-menu';
+import { AdministrationScreen as Screen } from './sidebar-menu';
 import { AccessManagementComponent } from './access-management.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnChanges, OnInit, WritableSignal, computed, inject, input, output, signal } from '@angular/core';
@@ -12,7 +12,6 @@ import { DashboardService, SessionService, apiError } from './dashboard.service'
 import { SchedulePresetsComponent } from './schedule-presets.component';
 import { ReportingFrequenciesComponent } from './reporting-frequencies.component';
 
-type Screen = 'divisions' | 'users' | 'recipients' | 'departments' | 'frequencies' | 'schedules' | 'roles' | 'access';
 type Directory<T> = { rows: T[]; loading: boolean; error: string };
 type DuplicateField = 'code' | 'employeeId' | 'email' | 'organizationName' | 'departmentName';
 
@@ -54,7 +53,7 @@ export class AdministrationComponent implements OnInit, OnChanges {
 
   protected get screens() {
     const destinations = this.session.user()?.navigation?.flatMap(group => group.items)
-      .map(item => administrationDestinations[item.title]) ?? [];
+      .map(item => item.administrationScreen) ?? [];
     return this.allScreens.filter(screen => destinations.includes(screen.id));
   }
   protected get referenceScreens() {

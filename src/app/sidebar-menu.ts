@@ -1,12 +1,7 @@
-export interface SidebarItem { title: string; label: string; icon: string }
+export type AdministrationScreen = 'users' | 'access' | 'roles' | 'divisions' | 'recipients' | 'departments' | 'frequencies' | 'schedules';
+export interface SidebarItem { title: string; label: string; icon: string; administrationScreen?: AdministrationScreen | null }
 export interface SidebarGroup { id: string; title: string; icon: string; tone: string; items: SidebarItem[] }
 export interface SidebarState { expandedGroup: string | null; activeView: string }
-
-export const administrationDestinations: Readonly<Record<string, 'users'|'access'|'roles'|'divisions'|'recipients'|'departments'|'frequencies'|'schedules'>> = {
-  'Users':'users', 'Role Assignments':'access', 'Roles':'roles', 'Divisions':'divisions',
-  'Submission Recipients':'recipients', 'Recipient Departments':'departments',
-  'Reporting Frequencies':'frequencies', 'Reporting Cycle Rules':'schedules'
-};
 
 export function sidebarStorageKey(userId: string): string { return 'reporttracker.sidebar.' + userId; }
 export function readSidebarState(userId: string): SidebarState | null {
