@@ -77,8 +77,11 @@ export class AdministrationComponent implements OnInit, OnChanges {
 
   protected readonly activeDivisions = computed(() => this.divisions().rows.filter(row => row.isActive));
   protected readonly filteredDivisions = computed(() => this.divisions().rows.filter(row => this.matches(row.code, row.name)));
-  protected readonly filteredUsers = computed(() => this.users().rows.filter(row =>
-    this.matches(row.displayName, row.employeeId, row.email, row.mobileNumber ?? '', this.divisionName(row.divisionId), ...row.roles)));
+  private readonly divisionNames = computed(() => new Map(this.divisions().rows.map(division => [division.id, division.name])));
+  protected readonly filteredUsers = computed(() => this.users().rows
+    .filter(row => this.matches(row.displayName, row.employeeId, row.email, row.mobileNumber ?? '', this.divisionName(row.divisionId), ...row.roles))
+    .sort((left, right) => this.divisionName(left.divisionId).localeCompare(this.divisionName(right.divisionId)) ||
+      left.displayName.localeCompare(right.displayName) || left.employeeId.localeCompare(right.employeeId)));
   protected readonly filteredRecipients = computed(() => this.recipients().rows.filter(row => this.matches(row.name)));
   protected readonly filteredDepartments = computed(() =>
     (this.selectedRecipient()?.departments ?? []).filter(row => this.matches(row.name)));
@@ -150,7 +153,7 @@ export class AdministrationComponent implements OnInit, OnChanges {
   }
 
   protected divisionName(id: string) {
-    return this.divisions().rows.find(division => division.id === id)?.name ?? 'Unavailable';
+    return this.divisionNames().get(id) ?? 'Unavailable';
   }
 
   protected clearDuplicate(field: DuplicateField) {

@@ -2,10 +2,10 @@ import { ContributorAssignmentTableComponent } from './contributor-assignment-ta
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, switchMap, tap } from 'rxjs';
-import { DashboardService, apiError } from './dashboard.service';
+import { Observable, switchMap, tap, timeout } from 'rxjs';
+import { DashboardService, apiError, isRequestTimeout } from './dashboard.service';
 import { ComponentTeamDirectory } from './dashboard.models';
-import { ContributorSelection, contributorRows } from './component-contributors.component';
+import { ContributorSelection, contributorError, contributorRows } from './component-contributors.component';
 import { contributorRoles } from './contributor-role-picker.component';
 import { NotificationService } from './notification.service';
 
@@ -109,6 +109,7 @@ export class ComponentTeamsComponent implements OnInit {
   protected saveMember(member: ContributorSelection) {
     const selected = this.selected();
     if (!selected || this.saving() || this.loading() || this.reloadRequired()) return;
+    if (!this.validateTeam([...this.team().filter((row) => row.userId !== member.userId), member])) return;
     this.persist(
       this.api.saveComponentTeamMember(
         selected.reportId,
@@ -129,10 +130,21 @@ export class ComponentTeamsComponent implements OnInit {
       this.assignment()?.hasPendingEntry()
     )
       return;
+    const remainingTeam = this.team().filter((row) => row.userId !== userId);
+    if (remainingTeam.length && this.team().some((row) => row.userId === userId && row.roles.includes('LeadPreparer'))) {
+      this.error.set('Clear the Lead Preparer role before removing this team member.');
+      return;
+    }
+    if (remainingTeam.length && !this.validateTeam(remainingTeam)) return;
     this.persist(
       this.api.removeComponentTeamMember(selected.reportId, selected.component.id, userId),
       'Team member removed.',
     );
+  }
+  private validateTeam(team: ContributorSelection[]) {
+    const error = contributorError(team, this.members(), true);
+    if (error) this.error.set(error);
+    return !error;
   }
   private persist(request: Observable<unknown>, message: string) {
     this.saving.set(true);
@@ -140,6 +152,7 @@ export class ComponentTeamsComponent implements OnInit {
     let committed = false;
     request
       .pipe(
+        timeout({ first: 30_000 }),
         tap(() => {
           committed = true;
           this.assignment()?.clearEntry();
@@ -156,10 +169,14 @@ export class ComponentTeamsComponent implements OnInit {
         },
         error: (error) => {
           this.saving.set(false);
+          const timedOut = isRequestTimeout(error);
+          if (timedOut) this.reloadRequired.set(true);
           this.error.set(
             committed
               ? 'The change was saved, but the team could not be reloaded. Select Retry teams to view the saved data.'
-              : apiError(error),
+              : timedOut
+                ? 'The request timed out. Select Retry teams to check whether the change was saved.'
+                : apiError(error),
           );
         },
       });

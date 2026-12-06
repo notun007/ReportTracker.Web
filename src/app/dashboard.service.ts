@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, switchMap, tap, throwError, timeout, TimeoutError } from 'rxjs';
-import type { CoordinatorReportProfile, ReportConfigurationUpdate } from './dashboard.models';
+import type { ContributorRole, CoordinatorReportProfile, ReportConfigurationUpdate } from './dashboard.models';
 import { ComponentTeamDirectory, ReportResponsibilityAssignments, SaveReportResponsibilityAssignments, WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, SchedulePresetItem, SchedulePresetPeriod, DivisionItem, ComponentContributor, Lookup, SubmissionDestination, SubmissionRecipient, ReceivingOfficerDirectory, ObligationActions, ReceiptItem, ReportingCycle, DashboardSummary, SendingRecord, SendingHistory, SessionResponse, SessionUser, Lookups, ReportDefinition, UserItem, ComponentDefinition, SubmissionReadiness, EvidenceItem, ExtensionItem, ReminderPolicy, NotificationItem, CalendarItem, ManagementAnalytics, YearlyCyclePreview, YearlyCycleGenerationResult } from './dashboard.models';
 
 export const databaseUnavailableMessage = 'ReportTracker cannot connect to its database right now. Please retry. If the problem continues, contact your system administrator.';
@@ -95,9 +95,9 @@ export class DashboardService {
   updateUser(id:string,body:unknown){return this.http.put('/api/setup/users/'+id,body);}
   createUser(body: unknown) { return this.http.post('/api/setup/users', body); }
   createDivision(body: unknown) { return this.http.post('/api/setup/divisions', body); }
-  saveComponentTeamMember(reportId:string,componentId:string,userId:string,roles:ComponentContributor['role'][]) { return this.http.put<ComponentDefinition>(`/api/report-definitions/${reportId}/components/${componentId}/contributors/${userId}`,{roles}); }
+  saveComponentTeamMember(reportId:string,componentId:string,userId:string,roles:ContributorRole[]) { return this.http.put<ComponentDefinition>(`/api/report-definitions/${reportId}/components/${componentId}/contributors/${userId}`,{roles}); }
   removeComponentTeamMember(reportId:string,componentId:string,userId:string) { return this.http.delete<ComponentDefinition>(`/api/report-definitions/${reportId}/components/${componentId}/contributors/${userId}`); }
-  componentTeams() { return this.http.get<ComponentTeamDirectory>('/api/component-teams'); }
+  componentTeams() { return this.http.get<ComponentTeamDirectory>('/api/component-teams').pipe(timeout({ first: 30_000 })); }
   components(reportId: string) { return this.http.get<ComponentDefinition[]>(`/api/report-definitions/${reportId}/components`); }
   createComponent(reportId: string, body: unknown) { return this.http.post<ComponentDefinition>(`/api/report-definitions/${reportId}/components`, body); }
   setComponentContributors(reportId: string, componentId: string, contributors: ComponentContributor[]) {

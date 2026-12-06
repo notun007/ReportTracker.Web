@@ -22,7 +22,7 @@ export function contributorRows(row: ComponentDefinition): ContributorSelection[
   const grouped = new Map<string, ContributorSelection>();
   for (const entry of entries) {
     const selection = grouped.get(entry.userId) ?? {userId:entry.userId, roles:[]};
-    if (!selection.roles.includes(entry.role)) selection.roles.push(entry.role);
+    if (entry.role && !selection.roles.includes(entry.role)) selection.roles.push(entry.role);
     grouped.set(entry.userId, selection);
   }
   return [...grouped.values()];
@@ -32,12 +32,14 @@ export function contributorRoleNames(row: ContributorSelection): string {
   return formatContributorRoles(row.roles);
 }
 
-export function contributorError(rows: ContributorSelection[], members: Lookup[]): string {
+export function contributorError(rows: ContributorSelection[], members: Lookup[], allowDraft = false): string {
   if (!rows.length || rows.some(row => !members.some(member => member.id === row.userId)))
     return 'Choose an active team member for each contributor.';
   if (new Set(rows.map(row => row.userId)).size !== rows.length) return 'Choose a different team member for each row.';
-  if (rows.some(row => !row.roles.length)) return 'Choose at least one role for each team member.';
-  if (rows.filter(row => row.roles.includes('LeadPreparer')).length !== 1) return 'Choose exactly one lead preparer.';
+  if (!allowDraft && rows.some(row => !row.roles.length)) return 'Choose at least one role for each team member.';
+  const leadCount = rows.filter(row => row.roles.includes('LeadPreparer')).length;
+  if (allowDraft && leadCount > 1) return 'Clear the current Lead Preparer role before assigning a new one.';
+  if (!allowDraft && leadCount !== 1) return 'Choose exactly one lead preparer.';
   return '';
 }
 

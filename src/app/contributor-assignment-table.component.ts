@@ -256,7 +256,7 @@ export class ContributorAssignmentTableComponent {
   protected readonly canApply = computed(
     () =>
       this.hasMember(this.entry().userId) &&
-      this.entry().roles.length > 0 &&
+      (this.persistImmediately() || this.entry().roles.length > 0) &&
       this.hasPendingEntry() &&
       (!!this.existing() || this.rows().length < 50),
   );

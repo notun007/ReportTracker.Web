@@ -60,7 +60,7 @@ export interface ReportDefinition {
   submissionRecipientId?: string | null; submissionDepartmentIds?: string[]; submissionDestination?: string; id: string; code: string; name: string; reportTypeId: number; reportTypeName: string; ownerDivisionId: string; bbRecipient: string; frequency: string; cycleCount: number; receivingDivisionId: string | null; submittingDivisionId: string | null; primarySubmittingAssigneeId: string | null; alternateSubmittingAssigneeId: string | null; }
 export interface UserItem { id: string; displayName: string; email: string; mobileNumber: string | null; employeeId: string; divisionId: string; isActive: boolean; roles: string[]; rowVersion:string; }
 export type ContributorRole = 'LeadPreparer' | 'Preparer' | 'BackupPreparer' | 'Reviewer';
-export interface ComponentContributor { userId: string; role: ContributorRole; }
+export interface ComponentContributor { userId: string; role: ContributorRole | null; }
 export interface ComponentDefinition {
   contributors?: ComponentContributor[];
   id: string; definitionVersionId: string; name: string; description: string | null;
