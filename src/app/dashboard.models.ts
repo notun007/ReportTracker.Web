@@ -37,7 +37,22 @@ export interface CoordinatorReportProfile {
 }
 export interface SubmissionRecipient extends Lookup { departments: Lookup[]; }
 export interface SubmissionDestination { submissionRecipientId: string; submissionDepartmentIds: string[]; }
+export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+export type Weekday = typeof weekdays[number];
+
+export interface CycleRuleNameItem {
+  id: string | null;
+  frequency: string;
+  name: string;
+  calculation: 'Regular' | 'WeekdayBased' | null;
+  startWeekday?: Weekday | null;
+  daysAfterStart?: number | null;
+  isDefault: boolean;
+}
+export interface CycleRulePreviewItem { cycleNumber: number; periodStart: string; periodEnd: string; }
+
 export interface ReportConfigurationUpdate extends SubmissionDestination {
+  cycleRuleNameId: string | null;
   name: string;
   reportTypeId: number;
   frequency: string;
@@ -52,6 +67,8 @@ export interface ReportConfigurationUpdate extends SubmissionDestination {
   rowVersion: string;
 }
 export interface ReportDefinition {
+  cycleRuleNameId?: string | null;
+  effectiveFrom?: string | null;
   rowVersion: string;
   canEdit: boolean;
   divisionLocks?: { coordinating: boolean; receiving: boolean; finalSubmitting: boolean };
@@ -90,6 +107,7 @@ export interface YearlyCycleGenerationResult { year:number; reportsEvaluated:num
 
 
 export interface ReportingCycle {
+  cycleRuleName?: string;
   id: string; periodKey: string; periodLabel: string; periodStart: string; periodEnd: string;
   obligations: CycleObligation[];
 }

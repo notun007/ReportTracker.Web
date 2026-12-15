@@ -4,7 +4,7 @@ import { Component, ElementRef, Injector, OnInit, OnDestroy, afterNextRender, co
 import { FormsModule, NgForm } from '@angular/forms';
 import { forkJoin, Observable, Subscription } from 'rxjs';
 import { DashboardService, SessionService, apiError } from './dashboard.service';
-import { Lookups, ReportDefinition, ReportingCycle, SubmissionDestination, SubmissionRecipient, ReportConfigurationUpdate } from './dashboard.models';
+import { CycleRuleNameItem, Lookups, ReportDefinition, ReportingCycle, SubmissionDestination, SubmissionRecipient, ReportConfigurationUpdate, weekdays } from './dashboard.models';
 
 import { SubmissionDestinationPickerComponent } from './submission-destination-picker.component';
 import { ReportComponentEditorComponent } from './report-component-editor.component';
@@ -15,6 +15,8 @@ type SetupTab = 'reports' | 'create' | 'profile' | 'components' | 'cycles' | 'as
 type CycleView = 'list' | 'generate';
 type CycleEditorMode = 'list' | 'detail' | 'manual';
 type ReportEditField = Exclude<keyof ReportConfigurationUpdate, 'rowVersion'>;
+
+const regularRuleId = '00000000-0000-0000-0000-000000000000';
 
 const reportFrequencyByCode = new Map([
   ['weekly', 'Weekly'],
@@ -147,7 +149,7 @@ const reportFrequencyByCode = new Map([
                 </label>
               }
               <label class="report-field"><span>Frequency</span>
-                <select name="frequency" [(ngModel)]="draft.values.frequency" (ngModelChange)="clearEditFieldError('frequency')"
+                <select name="frequency" [(ngModel)]="draft.values.frequency" (ngModelChange)="resetEditCycleRule(draft.values)"
                   required [disabled]="draft.report.cycleCount > 0 || busy()"
                   [attr.aria-invalid]="editFieldErrors().frequency ? 'true' : null"
                   [attr.aria-describedby]="editFieldErrors().frequency ? 'edit-frequency-error' : draft.report.cycleCount > 0 ? 'edit-frequency-lock' : null">
@@ -165,6 +167,23 @@ const reportFrequencyByCode = new Map([
                   <small id="edit-frequency-error" class="report-edit-notice" role="alert">{{ fieldError }}</small>
                 }
               </label>
+              @if (draft.values.frequency !== 'AdHoc') {
+                <label class="report-field"><span>Cycle rule</span>
+                  <select name="cycleRuleNameId" [(ngModel)]="draft.values.cycleRuleNameId"
+                    (ngModelChange)="clearEditFieldError('cycleRuleNameId')" [disabled]="draft.report.cycleCount > 0 || busy()"
+                    [attr.aria-describedby]="editFieldErrors().cycleRuleNameId || draft.report.cycleCount > 0 ? 'edit-cycle-rule-note' : null">
+                    <option [ngValue]="null">Regular Rule</option>
+                    @for (rule of availableCycleRules(draft.values.frequency); track rule.id) {
+                      <option [ngValue]="rule.id">{{ rule.name }}</option>
+                    }
+                  </select>
+                  @if (editFieldErrors().cycleRuleNameId; as fieldError) {
+                    <small id="edit-cycle-rule-note" class="report-edit-notice" role="alert">{{ fieldError }}</small>
+                  } @else if (draft.report.cycleCount > 0) {
+                    <small id="edit-cycle-rule-note" class="report-edit-notice">Cycle rule is locked because a reporting cycle exists.</small>
+                  }
+                </label>
+              }
               <label class="report-field"><span>Report deadline after period end</span><input name="reportDeadlineOffsetDays" type="number" min="0" max="365" [(ngModel)]="draft.values.reportDeadlineOffsetDays" [disabled]="busy()" required><small>Calendar days</small></label>
               <label class="report-field"><span>Report submission time</span><input name="dueTime" type="time" step="any" [(ngModel)]="draft.values.dueTime" [disabled]="busy()" required><small>Asia/Dhaka</small></label>
               <label class="report-field"><span>Component deadline before report deadline</span><input name="componentDeadlineOffsetDays" type="number" min="0" max="365" [(ngModel)]="draft.values.componentDeadlineOffsetDays" [disabled]="busy()" required><small>Default calendar-day lead</small></label>
@@ -216,10 +235,18 @@ const reportFrequencyByCode = new Map([
           <label class="report-field"><span>Receiving division</span><select name="reportReceivingDivision" [(ngModel)]="report.receivingDivisionId" required><option value="">Choose receiving division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
           <label class="report-field"><span>Final submitting division</span><select name="submittingDivisionId" [(ngModel)]="report.submittingDivisionId" required><option value="">Choose final submitting division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
           <label class="report-field"><span>Frequency</span>
-            <select name="frequency" [(ngModel)]="report.frequency" required [disabled]="!frequencies().length">
+            <select name="frequency" [(ngModel)]="report.frequency" (ngModelChange)="report.cycleRuleNameId = null" required [disabled]="!frequencies().length">
               <option value="">Choose a frequency</option>
               @for (frequency of frequencies(); track frequency.value) {
                 <option [value]="frequency.value">{{ frequency.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="report-field"><span>Cycle rule</span>
+            <select name="cycleRuleNameId" [(ngModel)]="report.cycleRuleNameId" [disabled]="!report.frequency || busy()">
+              <option [ngValue]="null">Regular Rule</option>
+              @for (rule of availableCycleRules(report.frequency); track rule.id) {
+                <option [ngValue]="rule.id">{{ rule.name }}</option>
               }
             </select>
           </label>
@@ -268,9 +295,9 @@ const reportFrequencyByCode = new Map([
                   @if (cyclesLoading()) { <p class="cycle-state" role="status">Loading saved reporting cycles…</p> }
                   @if (cycleLoadError()) { <div class="error-banner cycle-state" role="alert">{{ cycleLoadError() }} <button type="button" (click)="selectReport(cycle.reportId)">Retry loading cycles</button></div> }
                   @if (!cyclesLoading() && !cycleLoadError()) {
-                    <div class="table-wrap cycle-table-wrap"><table class="cycle-table"><thead><tr><th>Period</th><th>Period start</th><th>Period end</th><th>Tasks</th><th>Action</th></tr></thead><tbody>
-                      @for (saved of filteredCycles(); track saved.id) { <tr><td><strong>{{ saved.periodLabel }}</strong><span>{{ saved.periodKey }}</span></td><td>{{ saved.periodStart }}</td><td>{{ saved.periodEnd }}</td><td>{{ saved.obligations.length }}</td><td><button class="link-button" type="button" (click)="openCycleDetail(saved.id)">View</button></td></tr> }
-                      @empty { <tr><td colspan="5" class="empty">No reporting cycles found for this selection.</td></tr> }
+                    <div class="table-wrap cycle-table-wrap"><table class="cycle-table"><thead><tr><th>Period</th><th>Period start</th><th>Period end</th><th>Rule name</th><th>Tasks</th><th>Action</th></tr></thead><tbody>
+                      @for (saved of filteredCycles(); track saved.id) { <tr><td><strong>{{ saved.periodLabel }}</strong><span>{{ saved.periodKey }}</span></td><td>{{ saved.periodStart }}</td><td>{{ saved.periodEnd }}</td><td>{{ saved.cycleRuleName ?? 'Regular Rule' }}</td><td>{{ saved.obligations.length }}</td><td><button class="link-button" type="button" (click)="openCycleDetail(saved.id)">View</button></td></tr> }
+                      @empty { <tr><td colspan="6" class="empty">No reporting cycles found for this selection.</td></tr> }
                     </tbody></table></div>
                   }
                 } @else {
@@ -279,13 +306,13 @@ const reportFrequencyByCode = new Map([
                     <fieldset class="cycle-details" [disabled]="cycleEditorMode()==='detail'">
                     <div class="form-grid">
                       <label class="report-field"><span>Reporting year</span><input name="reportingYear" type="number" [(ngModel)]="cycle.reportingYear" (ngModelChange)="onReportingYearChange($event)" required min="2000" max="9998"></label>
-                      <label class="report-field"><span>Period key</span><input name="periodKey" [(ngModel)]="cycle.periodKey" required maxlength="80" [placeholder]="'e.g. ' + cycle.reportingYear + '-10'"></label>
-                      <label class="report-field"><span>Period label</span><input name="periodLabel" [(ngModel)]="cycle.periodLabel" required maxlength="150" [placeholder]="'e.g. October ' + cycle.reportingYear"></label>
+                      <label class="report-field"><span>Period key</span><input name="periodKey" [(ngModel)]="cycle.periodKey" [readOnly]="usesWeekdayRule()" required maxlength="80" [placeholder]="'e.g. ' + cycle.reportingYear + '-10'"></label>
+                      <label class="report-field"><span>Period label</span><input name="periodLabel" [(ngModel)]="cycle.periodLabel" [readOnly]="usesWeekdayRule()" required maxlength="150" [placeholder]="'e.g. October ' + cycle.reportingYear"></label>
                       <label class="report-field"><span>Period start</span><input name="periodStart" type="date" [(ngModel)]="cycle.periodStart" (ngModelChange)="onPeriodStartChange($event)" [min]="cycleYearStart()" [max]="cycleYearEnd()" required></label>
-                      <label class="report-field"><span>Period end</span><input name="periodEnd" type="date" [(ngModel)]="cycle.periodEnd" (ngModelChange)="onPeriodEndChange($event)" [min]="cycleYearStart()" [max]="cycleYearEnd()" required></label>
+                      <label class="report-field"><span>Period end</span><input name="periodEnd" type="date" [(ngModel)]="cycle.periodEnd" (ngModelChange)="onPeriodEndChange($event)" [readOnly]="usesWeekdayRule()" [min]="cycleYearStart()" [max]="usesWeekdayRule() ? null : cycleYearEnd()" required></label>
                     </div>
                     @if (cycleEditorMode()==='manual') {
-                      <div class="cycle-year-context"><div><strong>{{ cycle.reportingYear }} reporting year</strong><span>Both dates must be inside this year and may not overlap an existing period.</span></div><span class="cycle-periods">{{ manualYearCyclesSummary() }}</span></div>
+                      <div class="cycle-year-context"><div><strong>{{ cycle.reportingYear }} reporting year</strong><span>@if (weeklyRule(); as rule) { Choose a start date in the weekly sequence. The period ends {{ rule.daysAfterStart }} days later. } @else { Both dates must be inside this year and may not overlap an existing period. }</span></div><span class="cycle-periods">{{ manualYearCyclesSummary() }}</span></div>
                       @if (manualCycleConflict(); as conflict) { <p class="error-banner cycle-conflict" role="alert">{{ conflict }}</p> }
                     }
                     @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the submitting division, assigned officers and recipients before creating this cycle. Review the report setup in Report Configuration.</p> }
@@ -340,6 +367,16 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected readonly error = signal('');
   protected readonly message = signal('');
   protected readonly frequencies = signal<{ value: string; name: string }[]>([]);
+  protected readonly cycleRuleNames = signal<CycleRuleNameItem[]>([]);
+  protected readonly weeklyRule = computed(() => {
+    const report = this.selectedReport();
+    const rule = this.cycleRuleNames().find(item => item.id === report?.cycleRuleNameId && item.calculation === 'WeekdayBased');
+    if (!report?.effectiveFrom || !rule?.startWeekday || rule.daysAfterStart == null) return null;
+    const date = new Date(report.effectiveFrom + 'T00:00:00Z');
+    const offset = (7 + weekdays.indexOf(rule.startWeekday) - date.getUTCDay()) % 7;
+    return { firstStart: this.addCalendarDays(report.effectiveFrom, offset), daysAfterStart: rule.daysAfterStart };
+  });
+  protected readonly usesWeekdayRule = computed(() => this.weeklyRule() !== null);
   protected report = this.emptyReport();
   protected editDraft: { report: ReportDefinition; original: ReportConfigurationUpdate; values: ReportConfigurationUpdate } | null = null;
   protected readonly editError = signal('');
@@ -367,13 +404,18 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected load(showLoading = true) {
     if (showLoading) this.loading.set(true);
     this.error.set('');
-    forkJoin({ lookups: this.api.lookups(), reports: this.api.reports(), recipients: this.api.submissionRecipients(), frequencies: this.api.reportingFrequencies() }).subscribe({ next: data => {
+    forkJoin({ lookups: this.api.lookups(), reports: this.api.reports(), recipients: this.api.submissionRecipients(), frequencies: this.api.reportingFrequencies(), cycleRules: this.api.cycleRuleNames() }).subscribe({ next: data => {
       const frequencies = data.frequencies.flatMap(({ code, name }) => {
         const value = reportFrequencyByCode.get(code);
         return value ? [{ value, name }] : [];
       });
+      if (!frequencies.some(item => item.value === 'Daily')) frequencies.unshift({ value: 'Daily', name: 'Daily' });
       this.frequencies.set(frequencies);
-      if (!this.hasFrequency(this.report.frequency)) this.report.frequency = this.defaultFrequency();
+      this.cycleRuleNames.set(data.cycleRules);
+      if (!this.hasFrequency(this.report.frequency)) {
+        this.report.frequency = this.defaultFrequency();
+        this.report.cycleRuleNameId = null;
+      }
       this.lookups.set(data.lookups); this.reports.set(data.reports); this.submissionRecipients.set(data.recipients); this.loading.set(false);
       if (!data.reports.some(row => row.id === this.selectedReportId())) this.selectedReportId.set(data.reports[0]?.id ?? '');
       if (this.activeTab() === 'cycles' && this.cycle.reportId !== this.selectedReportId()) this.selectReport(this.selectedReportId());
@@ -435,10 +477,24 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     const year = Number(value);
     this.cycle.reportingYear = Number.isInteger(year) ? year : this.currentYear();
     if (this.cycle.periodStart && !this.cycle.periodStart.startsWith(`${this.cycle.reportingYear}-`)) this.cycle.periodStart = '';
-    if (this.cycle.periodEnd && !this.cycle.periodEnd.startsWith(`${this.cycle.reportingYear}-`)) this.cycle.periodEnd = '';
+    if (this.usesWeekdayRule()) this.onPeriodStartChange(this.cycle.periodStart);
+    else if (this.cycle.periodEnd && !this.cycle.periodEnd.startsWith(`${this.cycle.reportingYear}-`)) this.cycle.periodEnd = '';
   }
   protected onPeriodStartChange(value: string) {
     this.cycle.periodStart = value;
+    const rule = this.weeklyRule();
+    if (rule) {
+      const validStart = value.startsWith(`${this.cycle.reportingYear}-`) && this.isWeeklyStart(value, rule);
+      const prefix = new Date(value + 'T00:00:00Z').getUTCDay() === 0 ? 'SW-' : 'WW-';
+      this.cycle.periodKey = validStart ? prefix + value : '';
+      const length = rule.daysAfterStart + 1;
+      const monthStart = value.slice(0, 7) + '-01';
+      const elapsed = this.daysBetween(rule.firstStart, value);
+      const firstIndexInMonth = Math.ceil(Math.max(0, this.daysBetween(rule.firstStart, monthStart)) / length);
+      this.cycle.periodLabel = validStart ? 'Cycle ' + (elapsed / length - firstIndexInMonth + 1) : '';
+      this.onPeriodEndChange(validStart ? this.addCalendarDays(value, rule.daysAfterStart) : '');
+      return;
+    }
     if (!value) return;
     const year = Number(value.slice(0, 4));
     if (year !== this.cycle.reportingYear) return;
@@ -459,6 +515,13 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     const deadlineDate = this.addCalendarDays(value, report?.reportDeadlineOffsetDays ?? 0);
     finalTask.dueLocal = `${deadlineDate}T${dueTime}`;
   }
+  private daysBetween(from: string, to: string): number {
+    return (Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86_400_000;
+  }
+  private isWeeklyStart(value: string, rule: { firstStart: string; daysAfterStart: number }): boolean {
+    const elapsed = this.daysBetween(rule.firstStart, value);
+    return elapsed >= 0 && elapsed % (rule.daysAfterStart + 1) === 0;
+  }
   private addCalendarDays(value: string, days: number) {
     const date = new Date(`${value}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + Math.max(0, Number(days) || 0));
@@ -477,11 +540,14 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     if (!Number.isInteger(Number(this.cycle.reportingYear)) || this.cycle.reportingYear < 2000 || this.cycle.reportingYear > 9998)
       return 'Choose a valid reporting year.';
     if ((this.cycle.periodStart && !this.cycle.periodStart.startsWith(`${this.cycle.reportingYear}-`)) ||
-        (this.cycle.periodEnd && !this.cycle.periodEnd.startsWith(`${this.cycle.reportingYear}-`)))
-      return 'Period start and period end must both be within the selected reporting year.';
+        (!this.usesWeekdayRule() && this.cycle.periodEnd && !this.cycle.periodEnd.startsWith(`${this.cycle.reportingYear}-`)))
+      return 'Choose dates within the selected reporting year.';
+    const rule = this.weeklyRule();
+    if (rule && this.cycle.periodStart && !this.isWeeklyStart(this.cycle.periodStart, rule))
+      return 'Choose a start date in the weekly cycle sequence.';
     if (!this.cycle.periodStart || !this.cycle.periodEnd) return '';
     if (this.cycle.periodEnd < this.cycle.periodStart) return 'Period end cannot be earlier than period start.';
-    const cycles = this.manualYearCycles();
+    const cycles = this.usesWeekdayRule() ? this.savedCycles() : this.manualYearCycles();
     if (cycles.some(item => item.periodKey.toLowerCase() === this.cycle.periodKey.trim().toLowerCase()))
       return 'This period key already exists for the selected report.';
     if (cycles.some(item => item.periodStart === this.cycle.periodStart)) return 'A cycle already starts on this date.';
@@ -540,12 +606,22 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     this.selectTab(this.tabs[next].id);
     (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
   }
-  private emptyReport() { return { code: '', name: '', reportTypeId: 2 as number | null, ownerDivisionId: this.session.user()?.divisionId ?? '', receivingDivisionId: '', submittingDivisionId: '', submissionRecipientId: '', submissionDepartmentIds: [] as string[], frequency: this.defaultFrequency(), dueTime: '17:00', reportDeadlineOffsetDays: 0, componentDeadlineOffsetDays: 1, instructionReference: '', description: '' }; }
+  private emptyReport() { return { code: '', name: '', reportTypeId: 2 as number | null, ownerDivisionId: this.session.user()?.divisionId ?? '', receivingDivisionId: '', submittingDivisionId: '', submissionRecipientId: '', submissionDepartmentIds: [] as string[], frequency: this.defaultFrequency(), cycleRuleNameId: null as string | null, dueTime: '17:00', reportDeadlineOffsetDays: 0, componentDeadlineOffsetDays: 1, instructionReference: '', description: '' }; }
   private defaultFrequency() {
     return this.hasFrequency('Monthly') ? 'Monthly' : this.frequencies()[0]?.value ?? '';
   }
 
   private currentYear() { return Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date())); }
+
+  protected availableCycleRules(frequency: string) {
+    return this.cycleRuleNames().filter(rule => rule.frequency === frequency && rule.id && rule.calculation);
+  }
+
+  protected resetEditCycleRule(values: ReportConfigurationUpdate) {
+    values.cycleRuleNameId = null;
+    this.clearEditFieldError('frequency');
+    this.clearEditFieldError('cycleRuleNameId');
+  }
 
   protected hasFrequency(value: string) {
     return this.frequencies().some(frequency => frequency.value === value);
@@ -572,7 +648,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     this.editFieldErrors.set({});
     const original: ReportConfigurationUpdate = {
       name: report.name, reportTypeId: report.reportTypeId,
-      frequency: report.frequency, ownerDivisionId: report.ownerDivisionId,
+      frequency: report.frequency, cycleRuleNameId: report.cycleRuleNameId ?? null, ownerDivisionId: report.ownerDivisionId,
       receivingDivisionId: report.receivingDivisionId, submittingDivisionId: report.submittingDivisionId,
       dueTime: (report.dueTime ?? '17:00').replace(/^(\d\d:\d\d):00$/, '$1'),
       reportDeadlineOffsetDays: report.reportDeadlineOffsetDays ?? 0,
@@ -620,7 +696,8 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.editError.set('');
     this.editFieldErrors.set({});
-    this.api.updateReportConfiguration(draft.report.id, draft.values).subscribe({
+    this.api.updateReportConfiguration(draft.report.id, { ...draft.values,
+      cycleRuleNameId: draft.values.cycleRuleNameId ?? regularRuleId }).subscribe({
       next: () => {
         this.busy.set(false);
         this.closeReportEditor();
@@ -632,7 +709,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
         this.busy.set(false);
         const validation = error instanceof HttpErrorResponse ? error.error?.errors : undefined;
         if (validation && typeof validation === 'object') {
-          const fields: ReportEditField[] = ['frequency', ...this.editDivisionFields.map(field => field.key)];
+          const fields: ReportEditField[] = ['frequency', 'cycleRuleNameId', ...this.editDivisionFields.map(field => field.key)];
           const inline: Partial<Record<ReportEditField, string>> = {};
           for (const field of fields) {
             const messages = validation[field];

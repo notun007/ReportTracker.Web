@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, switchMap, tap, throwError, timeout, TimeoutError } from 'rxjs';
+import type { CycleRuleNameItem, CycleRulePreviewItem, Weekday } from './dashboard.models';
 import type { ContributorRole, CoordinatorReportProfile, ReportConfigurationUpdate } from './dashboard.models';
 import { ComponentTeamDirectory, ReportResponsibilityAssignments, SaveReportResponsibilityAssignments, WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, SchedulePresetItem, SchedulePresetPeriod, DivisionItem, ComponentContributor, Lookup, SubmissionDestination, SubmissionRecipient, ReceivingOfficerDirectory, ObligationActions, ReceiptItem, ReportingCycle, DashboardSummary, SendingRecord, SendingHistory, SessionResponse, SessionUser, Lookups, ReportDefinition, UserItem, ComponentDefinition, SubmissionReadiness, EvidenceItem, ExtensionItem, ReminderPolicy, NotificationItem, CalendarItem, ManagementAnalytics, YearlyCyclePreview, YearlyCycleGenerationResult } from './dashboard.models';
 
@@ -82,6 +83,19 @@ export class DashboardService {
   }
   updateReportingFrequency(id:number, body: {name:string; displayOrder:number}) {
     return this.http.put<ReportingFrequencyItem>(`/api/setup/reporting-frequencies/${id}`, body);
+  }
+  cycleRuleNames() { return this.http.get<CycleRuleNameItem[]>('/api/setup/cycle-rule-names'); }
+  createCycleRuleName(frequency: string, name: string) {
+    return this.http.post<CycleRuleNameItem>('/api/setup/cycle-rule-names', { frequency, name });
+  }
+  configureCycleRuleName(id: string, startWeekday: Weekday | null, daysAfterStart: number | null) {
+    return this.http.put<CycleRuleNameItem>('/api/setup/cycle-rule-names/' + id + '/calculation', { startWeekday, daysAfterStart });
+  }
+  previewCycleRule(id: string, month: string, effectiveFrom: string, monthCount: number,
+    draft?: { startWeekday: Weekday; daysAfterStart: number }) {
+    return this.http.get<CycleRulePreviewItem[]>('/api/setup/cycle-rule-names/' + id + '/preview', {
+      params: { month, effectiveFrom, monthCount, ...draft }
+    });
   }
   schedulePresets() { return this.http.get<SchedulePresetDirectory>('/api/setup/schedule-presets'); }
   previewSchedulePreset(ruleCode: string, month: string) {

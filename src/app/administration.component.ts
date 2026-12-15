@@ -9,6 +9,7 @@ import { Observable } from 'rxjs';
 import { DivisionItem, SubmissionRecipient, UserItem } from './dashboard.models';
 import { DashboardService, SessionService, apiError } from './dashboard.service';
 
+import { CycleRuleNamesComponent } from './cycle-rule-names.component';
 import { SchedulePresetsComponent } from './schedule-presets.component';
 import { ReportingFrequenciesComponent } from './reporting-frequencies.component';
 
@@ -23,7 +24,7 @@ const emptyUser = () => ({
 
 @Component({
   selector: 'app-administration',
-  imports: [RoleAssignmentsComponent, AccessManagementComponent, FormsModule, SchedulePresetsComponent, ReportingFrequenciesComponent],
+  imports: [RoleAssignmentsComponent, AccessManagementComponent, FormsModule, SchedulePresetsComponent, ReportingFrequenciesComponent, CycleRuleNamesComponent],
   templateUrl: './administration.component.html',
   styleUrl: './administration.component.scss'
 })
