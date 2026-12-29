@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, OnInit, output, signal } from 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DashboardService, apiError } from './dashboard.service';
-import { WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, SchedulePresetPeriod } from './dashboard.models';
+import { WeeklyPresetPeriod, SchedulePresetDirectory, SchedulePresetPeriod } from './dashboard.models';
 
 @Component({
   selector: 'app-schedule-presets',
@@ -13,10 +13,10 @@ import { WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, Sc
       @if (error()) { <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></div> }
       <form (ngSubmit)="save()">
         <label [class.full-width]="isYearly()">Report Cycle
-          <select name="ruleCode" [ngModel]="ruleCode()" (ngModelChange)="selectRule($event)" [disabled]="saving() || !directory() || !reportingFrequencies()" required>
+          <select name="ruleCode" [ngModel]="ruleCode()" (ngModelChange)="selectRule($event)" [disabled]="saving() || !directory()" required>
             <option value="">Choose a report cycle</option>
-            @for (frequency of reportingFrequencies() ?? []; track frequency.id) {
-              <option [value]="frequency.code">{{ frequency.name }}</option>
+            @for (rule of directory()?.rules ?? []; track rule.code) {
+              <option [value]="rule.code">{{ rule.name }}</option>
             }
           </select>
         </label>
@@ -198,7 +198,7 @@ import { WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, Sc
   `,
   styles: [`
     :host { display:grid; gap:16px; min-width:0; }
-    h2 { margin:0; font-size:17px; color:#12375f; }
+    h2 { margin:0; }
     form { margin-top:14px; grid-template-columns:repeat(2,minmax(0,1fr)); }
     .full-width { grid-column:1/-1; }
     .actions { grid-column:1/-1; display:flex; justify-content:flex-end; }
@@ -216,7 +216,6 @@ export class SchedulePresetsComponent implements OnInit {
   private readonly formatter = new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
 
   readonly notification = output<{ text:string; error:boolean }>();
-  protected readonly reportingFrequencies = signal<ReportingFrequencyItem[] | null>(null);
   protected readonly directory = signal<SchedulePresetDirectory | null>(null);
   protected readonly ruleCode = signal('');
   protected readonly periodLabel = computed(() => {
@@ -258,11 +257,6 @@ export class SchedulePresetsComponent implements OnInit {
 
   protected load() {
     this.error.set('');
-    this.reportingFrequencies.set(null);
-    this.api.reportingFrequencies().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: frequencies => this.reportingFrequencies.set(frequencies),
-      error: error => this.error.set(apiError(error))
-    });
     this.api.schedulePresets().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: directory => this.directory.set(directory),
       error: error => this.error.set(apiError(error))

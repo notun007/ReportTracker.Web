@@ -259,3 +259,68 @@ label.checkbox { display:flex; flex-direction:row; align-items:center; gap:8px; 
   .report-tabbar button { flex:1 0 auto; padding:7px 6px; font-size:12px; }
   .setup-tab-panel { max-height:none; overflow:visible; }
 }
+
+.shell:has(app-cycle-rule-names, app-component-teams) .topbar h1 { color:#000; }
+
+app-component-teams .team-editor .report-inline-fields app-contributor-assignment-table {
+  .entry-fields > label, .roles-title, .role-menu .role-option {
+    color:#000;
+    font-size:14px;
+  }
+
+  .entry-fields select, .role-trigger {
+    color:#000;
+    font-size:15px;
+  }
+
+  .entry-actions button, .role-done {
+    color:#000;
+    font-size:14px;
+  }
+
+  .entry-actions .primary {
+    border-color:#79a9d3;
+    background:#d5e9fa;
+  }
+  .entry-actions .primary:hover:not(:disabled) { background:#c3def5; }
+  .entry-actions .primary:disabled {
+    border-color:var(--line);
+    background:#e9edf2;
+    opacity:1;
+  }
+
+  .role-trigger:not(:disabled):hover, .role-trigger[aria-expanded=true], .role-option:hover {
+    background:#ecf5ff;
+  }
+}
+
+app-cycle-rule-names.cycle-rules-screen {
+  min-width:0;
+  color:#000;
+  font-size:15px;
+
+  :is(h2, p, label, input, select, option, button, th, td, td strong, .error-banner, .modal) {
+    color:inherit;
+  }
+
+  :is(label, th, td, td strong) { font-size:13px; }
+  :is(input, select) { font-size:15px; }
+  :is(.setup-card, .tracker-panel) h2 { font-size:18px; }
+
+  button { font-size:14px; }
+  .report-tabbar button {
+    flex-basis:auto;
+    color:inherit;
+  }
+
+  .primary {
+    border-color:#79a9d3;
+    background:#d5e9fa;
+  }
+  .primary:hover:not(:disabled) { background:#c3def5; }
+  .primary:disabled {
+    border-color:var(--line);
+    background:#e9edf2;
+    opacity:1;
+  }
+}

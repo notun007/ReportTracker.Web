@@ -1,6 +1,11 @@
 :host {
   display: block;
   min-width: 0;
+  color: #000;
+  font-size: 15px;
+}
+:is(h3, p, label, select, button, th, td, td strong, .error-banner) {
+  color: #000;
 }
 .team-selectors {
   display: grid;
@@ -15,13 +20,17 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 select {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
+  font-size: 15px;
+}
+.error-banner button {
+  font-size: 14px;
 }
 .team-editor {
   padding: 14px;
@@ -34,7 +43,6 @@ select {
   min-height: 0;
 }
 .description {
-  color: var(--muted);
   margin: 0 0 10px;
   line-height: 1.45;
   flex-shrink: 0;
@@ -69,16 +77,14 @@ app-contributor-assignment-table {
 }
 .team-summary-head h3 {
   margin: 0;
-  font-size: 15px;
-  color: #193e68;
+  font-size: 17px;
 }
 .member-count {
   padding: 5px 10px;
   border: 1px solid #cce0f6;
   border-radius: 20px;
   background: #ffffffc9;
-  color: #31659d;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .team-table-scroll {
@@ -103,8 +109,7 @@ app-contributor-assignment-table {
   padding: 8px 14px;
   text-align: left;
   background: #f4f8fd;
-  color: #59728e;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 .team-summary th:nth-child(2) {
@@ -113,7 +118,7 @@ app-contributor-assignment-table {
 .team-summary td {
   padding: 8px 14px;
   border-top: 1px solid #e4edf6;
-  color: #284866;
+  font-size: 14px;
   vertical-align: middle;
 }
 .team-summary tbody tr:hover {
@@ -122,7 +127,6 @@ app-contributor-assignment-table {
 .team-summary .row-number {
   width: 48px;
   padding-right: 0;
-  color: #8b9db0;
 }
 .summary-member {
   display: flex;
@@ -131,7 +135,7 @@ app-contributor-assignment-table {
   min-width: 0;
 }
 .summary-member strong {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -143,10 +147,9 @@ app-contributor-assignment-table {
   height: 32px;
   border: 1px solid #caddf3;
   border-radius: 10px;
-  color: #2864a2;
   background: linear-gradient(145deg, #fff, #e3effe);
   box-shadow: inset 0 1px #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .role-tags {
@@ -160,32 +163,23 @@ app-contributor-assignment-table {
   border: 1px solid #d5e2f5;
   border-radius: 20px;
   background: #edf4fe;
-  color: #39689e;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 .role-tag[data-role='LeadPreparer'] {
-  color: #087a65;
   background: #e9f8f1;
   border-color: #bfe8da;
 }
 .role-tag[data-role='BackupPreparer'] {
-  color: #89612c;
   background: #fff7e8;
   border-color: #f0dfb9;
 }
 .role-tag[data-role='Reviewer'] {
-  color: #6b50a4;
   background: #f2edff;
   border-color: #ded2f5;
 }
-.roles-pending {
-  color: #8b6a2b;
-  font-size: 12px;
-}
 .team-summary .summary-empty {
   text-align: center;
-  color: #7b8da2;
   padding: 24px 16px;
 }
 .team-summary .summary-actions-col {
@@ -197,8 +191,11 @@ app-contributor-assignment-table {
   gap: 8px 12px;
 }
 .summary-actions button {
-  padding: 0;
-  font-size: 12px;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.summary-actions button:hover:not(:disabled) {
+  background: #dcecff;
 }
 @media (min-width: 761px) {
   :host {
@@ -236,7 +233,7 @@ app-contributor-assignment-table {
     width: 38%;
   }
   .team-summary .summary-actions-col {
-    width: 66px;
+    width: 84px;
   }
   .summary-member {
     gap: 7px;
@@ -249,7 +246,6 @@ app-contributor-assignment-table {
   }
   .role-tag {
     padding: 4px 7px;
-    font-size: 10px;
   }
   .summary-actions {
     flex-direction: column;
@@ -260,7 +256,6 @@ app-contributor-assignment-table {
 
 .write-status {
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   flex-shrink: 0;
 }

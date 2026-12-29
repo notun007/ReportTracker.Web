@@ -57,8 +57,10 @@ import { DashboardService, apiError } from './dashboard.service';
   `],
   template: `
     <section class="setup-card planner" aria-labelledby="cycle-planner-title">
+      @let schedule = preview()?.schedule;
+      @let ruleName = schedule?.cycleRuleName;
       <div class="planner-head">
-        <div class="planner-title"><button class="back" type="button" (click)="cancelled.emit()" aria-label="Back to reporting cycles">←</button><div><h3 id="cycle-planner-title">Generate reporting cycles</h3><p>{{ reportCode() }} — {{ reportName() }} · {{ frequency() }}</p></div></div>
+        <div class="planner-title"><button class="back" type="button" (click)="cancelled.emit()" aria-label="Back to reporting cycles">←</button><div><h3 id="cycle-planner-title">Generate reporting cycles</h3><p>{{ reportCode() }} — {{ reportName() }} · {{ schedule?.frequency ?? frequency() }}{{ ruleName ? ' · ' + ruleName : '' }}</p></div></div>
         <div class="planner-controls"><label class="year-control"><span>Reporting year</span><select [ngModel]="year()" (ngModelChange)="changeYear($event)" [disabled]="busy()">@for (option of yearOptions; track option) { <option [ngValue]="option">{{ option }}</option> }</select></label></div>
       </div>
       @if (error()) { <div class="error-banner" role="alert">{{ error() }}</div> }
@@ -144,6 +146,7 @@ export class YearlyCycleGeneratorComponent implements OnInit {
     return deadline.toISOString().slice(0, 10);
   }
   private previewCycles() {
+    this.preview.set(null);
     this.loading.set(true); this.error.set(''); this.message.set('');
     this.api.previewYearlyCycles(this.year(), this.reportId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => { this.preview.set(data); this.selectedKeys.set(new Set(data.items.filter(row => row.status === 'New').map(row => row.periodKey))); this.loading.set(false); },

@@ -148,7 +148,7 @@ const reportFrequencyByCode = new Map([
                   }
                 </label>
               }
-              <label class="report-field"><span>Frequency</span>
+              <label class="report-field"><span>Reporting frequency</span>
                 <select name="frequency" [(ngModel)]="draft.values.frequency" (ngModelChange)="resetEditCycleRule(draft.values)"
                   required [disabled]="draft.report.cycleCount > 0 || busy()"
                   [attr.aria-invalid]="editFieldErrors().frequency ? 'true' : null"
@@ -161,7 +161,7 @@ const reportFrequencyByCode = new Map([
                   }
                 </select>
                 @if (draft.report.cycleCount > 0) {
-                  <small id="edit-frequency-lock" class="report-edit-notice">Frequency is locked because a reporting cycle exists.</small>
+                  <small id="edit-frequency-lock" class="report-edit-notice">Reporting frequency is locked because a reporting cycle exists.</small>
                 }
                 @if (editFieldErrors().frequency; as fieldError) {
                   <small id="edit-frequency-error" class="report-edit-notice" role="alert">{{ fieldError }}</small>
@@ -173,8 +173,13 @@ const reportFrequencyByCode = new Map([
                     (ngModelChange)="clearEditFieldError('cycleRuleNameId')" [disabled]="draft.report.cycleCount > 0 || busy()"
                     [attr.aria-describedby]="editFieldErrors().cycleRuleNameId || draft.report.cycleCount > 0 ? 'edit-cycle-rule-note' : null">
                     <option [ngValue]="null">Regular Rule</option>
-                    @for (rule of availableCycleRules(draft.values.frequency); track rule.id) {
-                      <option [ngValue]="rule.id">{{ rule.name }}</option>
+                    @let customRules = availableCycleRules(draft.values.frequency);
+                    @if (customRules.length) {
+                      <optgroup label="Custom rules">
+                        @for (rule of customRules; track rule.id) {
+                          <option [ngValue]="rule.id">{{ rule.name }}</option>
+                        }
+                      </optgroup>
                     }
                   </select>
                   @if (editFieldErrors().cycleRuleNameId; as fieldError) {
@@ -234,7 +239,7 @@ const reportFrequencyByCode = new Map([
           <label class="report-field"><span>Coordinating division</span><select name="ownerDivisionId" [(ngModel)]="report.ownerDivisionId" required><option value="">Choose division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
           <label class="report-field"><span>Receiving division</span><select name="reportReceivingDivision" [(ngModel)]="report.receivingDivisionId" required><option value="">Choose receiving division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
           <label class="report-field"><span>Final submitting division</span><select name="submittingDivisionId" [(ngModel)]="report.submittingDivisionId" required><option value="">Choose final submitting division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-          <label class="report-field"><span>Frequency</span>
+          <label class="report-field"><span>Reporting frequency</span>
             <select name="frequency" [(ngModel)]="report.frequency" (ngModelChange)="report.cycleRuleNameId = null" required [disabled]="!frequencies().length">
               <option value="">Choose a frequency</option>
               @for (frequency of frequencies(); track frequency.value) {
@@ -245,8 +250,13 @@ const reportFrequencyByCode = new Map([
           <label class="report-field"><span>Cycle rule</span>
             <select name="cycleRuleNameId" [(ngModel)]="report.cycleRuleNameId" [disabled]="!report.frequency || busy()">
               <option [ngValue]="null">Regular Rule</option>
-              @for (rule of availableCycleRules(report.frequency); track rule.id) {
-                <option [ngValue]="rule.id">{{ rule.name }}</option>
+              @let customRules = availableCycleRules(report.frequency);
+              @if (customRules.length) {
+                <optgroup label="Custom rules">
+                  @for (rule of customRules; track rule.id) {
+                    <option [ngValue]="rule.id">{{ rule.name }}</option>
+                  }
+                </optgroup>
               }
             </select>
           </label>

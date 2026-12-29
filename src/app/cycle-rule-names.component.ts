@@ -7,21 +7,22 @@ import { CycleRuleNameItem, CycleRulePreviewItem, Weekday, weekdays } from './da
 
 @Component({
   selector: 'app-cycle-rule-names',
+  host: { class: 'cycle-rules-screen' },
   imports: [FormsModule],
   template: `
     <nav class="report-tabbar" aria-label="Reporting cycle rule views">
       <button type="button" [attr.aria-current]="view() === 'regular' ? 'page' : null"
         (click)="view.set('regular')">Regular rules</button>
+      <button type="button" [attr.aria-current]="view() === 'named' ? 'page' : null"
+        (click)="view.set('named')">Custom rules</button>
       <button type="button" [attr.aria-current]="view() === 'names' ? 'page' : null"
         (click)="view.set('names')">Rule names</button>
-      <button type="button" [attr.aria-current]="view() === 'named' ? 'page' : null"
-        (click)="view.set('named')">Named rules</button>
     </nav>
     @if (view() === 'regular') {
       <ng-content />
     } @else {
       <section class="setup-card entry-card report-inline-layout cycle-rule-entry">
-        <h2>{{ view() === 'names' ? 'Add rule name' : 'Configure named rule' }}</h2>
+        <h2>{{ view() === 'names' ? 'Add rule name' : 'Configure custom rule' }}</h2>
         @if (error()) {
           <div class="error-banner" role="alert">{{ error() }}
             @if (directory() === null) { <button type="button" (click)="load()">Retry</button> }
@@ -150,7 +151,6 @@ import { CycleRuleNameItem, CycleRulePreviewItem, Weekday, weekdays } from './da
     .report-tabbar { margin-bottom: 12px; }
     .report-tabbar button[aria-current="page"] {
       background: #e0edfb;
-      color: #164a86;
       font-weight: 700;
     }
     .cycle-rule-entry .table-wrap, .preview-body .table-wrap { margin-top: 16px; }
@@ -161,6 +161,8 @@ import { CycleRuleNameItem, CycleRulePreviewItem, Weekday, weekdays } from './da
       max-width: none;
       max-height: calc(100dvh - 32px);
       border-radius: 16px;
+      color: #000;
+      font-size: 16px;
       background: white;
       box-shadow: 0 18px 64px #07172855;
     }
@@ -169,18 +171,20 @@ import { CycleRuleNameItem, CycleRulePreviewItem, Weekday, weekdays } from './da
       display: flex; justify-content: space-between; align-items: center; gap: 16px;
       padding: 16px 24px; border-bottom: 1px solid var(--line);
     }
-    .preview-header h2 { margin: 0; }
-    .preview-header p, .preview-body > p { color: var(--muted); }
+    .preview-header h2 { margin: 0; font-size: 23px; }
     .preview-header p { margin: 4px 0 0; }
     .preview-body { padding: 16px 24px 24px; overflow: auto; }
     .preview-body > p:first-child { margin-top: 0; }
-    .preview-body table { width: 100%; }
+    .preview-body table { width: 100%; min-width: 18rem; }
+    .cycle-preview-dialog :is(label, th, td) { font-size: 14px; }
+    .preview-controls :is(input, select) { font-size: 16px; }
+    .cycle-preview-dialog button { font-size: 15px; }
     @media (max-width: 540px) {
       .cycle-preview-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
       .preview-header, .preview-body { padding-inline: 16px; }
       .preview-controls { grid-template-columns: 1fr; }
     }
-    .preview-month-heading th { background: #eaf2fc; color: #164a86; font-size: 0.875rem; }
+    .preview-month-heading th { background: #eaf2fc; }
   `]
 })
 export class CycleRuleNamesComponent implements OnInit {
@@ -264,7 +268,7 @@ export class CycleRuleNamesComponent implements OnInit {
         this.directory.update(rules => [...(rules ?? []), rule]);
         this.name = '';
         this.saving.set(false);
-        this.message.set('Rule name saved. Configure it under Named rules.');
+        this.message.set('Rule name saved. Configure it under Custom rules.');
       },
       error: error => this.failed(error)
     });
