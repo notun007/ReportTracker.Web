@@ -15,6 +15,7 @@ type SetupTab = 'reports' | 'create' | 'profile' | 'components' | 'cycles' | 'as
 type CycleView = 'list' | 'generate';
 type CycleEditorMode = 'list' | 'detail' | 'manual';
 type ReportEditField = Exclude<keyof ReportConfigurationUpdate, 'rowVersion'>;
+type CreateDivisionField = 'ownerDivisionId' | 'receivingDivisionId' | 'submittingDivisionId' | 'preparingDivisionId';
 
 const regularRuleId = '00000000-0000-0000-0000-000000000000';
 
@@ -129,16 +130,16 @@ const reportFrequencyByCode = new Map([
                 @let fieldError = editFieldErrors()[field.key];
                 @let locked = draft.report.divisionLocks?.[field.lock];
                 <label class="report-field"><span>{{ field.label }}</span>
-                  <select [name]="field.key" [(ngModel)]="draft.values[field.key]" [disabled]="busy() || !!locked"
-                    (ngModelChange)="clearEditFieldError(field.key)"
+                  <select [name]="field.key" [ngModel]="draft.values[field.key]" [disabled]="busy() || !!locked"
+                    (ngModelChange)="setEditDivision(field.key, $event)"
                     [attr.aria-invalid]="fieldError ? 'true' : null"
                     [attr.aria-describedby]="fieldError ? 'edit-error-' + field.key : locked ? 'edit-lock-' + field.key : null">
-                    @if (!draft.report[field.key]) { <option [ngValue]="null">Not configured</option> }
+                    @if (!draft.report[field.key]) { <option [ngValue]="null" [disabled]="draft.report.useSameResponsibleDivision">Not configured</option> }
                     @else if (!hasDivision(draft.report[field.key]!)) {
-                      <option [ngValue]="draft.report[field.key]">Current division (inactive)</option>
+                      <option [ngValue]="draft.report[field.key]" [disabled]="draft.report.useSameResponsibleDivision">Current division (inactive)</option>
                     }
                     @for (division of lookups().divisions; track division.id) {
-                      <option [ngValue]="division.id">{{ division.name }}</option>
+                      <option [ngValue]="division.id" [disabled]="blocksSharedDivisionChange(draft.report, division.id)">{{ division.name }}</option>
                     }
                   </select>
                   @if (fieldError) {
@@ -236,9 +237,28 @@ const reportFrequencyByCode = new Map([
           <label class="report-field"><span>Code</span><input name="code" [(ngModel)]="report.code" required maxlength="40"></label>
           <label class="report-field"><span>Report name</span><input name="name" [(ngModel)]="report.name" required maxlength="150"></label>
           <label class="report-field"><span>Report type</span><select name="reportTypeId" [(ngModel)]="report.reportTypeId" required><option [ngValue]="null">Choose report type</option>@for (type of lookups().reportTypes; track type.id) { <option [ngValue]="type.id">{{ type.name }}</option> }</select></label>
-          <label class="report-field"><span>Coordinating division</span><select name="ownerDivisionId" [(ngModel)]="report.ownerDivisionId" required><option value="">Choose division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-          <label class="report-field"><span>Receiving division</span><select name="reportReceivingDivision" [(ngModel)]="report.receivingDivisionId" required><option value="">Choose receiving division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-          <label class="report-field"><span>Final submitting division</span><select name="submittingDivisionId" [(ngModel)]="report.submittingDivisionId" required><option value="">Choose final submitting division</option>@for (d of lookups().divisions; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+          <label class="report-field"><span>Components</span>
+            <select name="singleComponent" [(ngModel)]="report.singleComponent">
+              <option [ngValue]="true">Single</option>
+              <option [ngValue]="false">Multiple</option>
+            </select>
+          </label>
+          <label class="report-field"><span>Responsible divisions</span>
+            <select name="useSameResponsibleDivision" [ngModel]="report.useSameResponsibleDivision" (ngModelChange)="setResponsibleDivisionMode($event)">
+              <option [ngValue]="true">Same division</option>
+              <option [ngValue]="false">Different divisions</option>
+            </select>
+          </label>
+          @for (field of createDivisionFields; track field.key) {
+            @if (field.key !== 'preparingDivisionId' || report.singleComponent) {
+              <label class="report-field"><span>{{ field.label }}</span>
+                <select [name]="field.key" [ngModel]="report[field.key]" (ngModelChange)="setCreateDivision(field.key, $event)" required>
+                  <option value="">Choose division</option>
+                  @for (division of lookups().divisions; track division.id) { <option [value]="division.id">{{ division.name }}</option> }
+                </select>
+              </label>
+            }
+          }
           <label class="report-field"><span>Reporting frequency</span>
             <select name="frequency" [(ngModel)]="report.frequency" (ngModelChange)="report.cycleRuleNameId = null" required [disabled]="!frequencies().length">
               <option value="">Choose a frequency</option>
@@ -388,6 +408,12 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   });
   protected readonly usesWeekdayRule = computed(() => this.weeklyRule() !== null);
   protected report = this.emptyReport();
+  protected readonly createDivisionFields: ReadonlyArray<{ key: CreateDivisionField; label: string }> = [
+    { key: 'ownerDivisionId', label: 'Coordinating division' },
+    { key: 'receivingDivisionId', label: 'Receiving division' },
+    { key: 'submittingDivisionId', label: 'Final submitting division' },
+    { key: 'preparingDivisionId', label: 'Preparing division' }
+  ];
   protected editDraft: { report: ReportDefinition; original: ReportConfigurationUpdate; values: ReportConfigurationUpdate } | null = null;
   protected readonly editError = signal('');
   protected readonly editFieldErrors = signal<Partial<Record<ReportEditField, string>>>({});
@@ -426,7 +452,8 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
         this.report.frequency = this.defaultFrequency();
         this.report.cycleRuleNameId = null;
       }
-      this.lookups.set(data.lookups); this.reports.set(data.reports); this.submissionRecipients.set(data.recipients); this.loading.set(false);
+      this.lookups.set(data.lookups);
+      this.reports.set(data.reports); this.submissionRecipients.set(data.recipients); this.loading.set(false);
       if (!data.reports.some(row => row.id === this.selectedReportId())) this.selectedReportId.set(data.reports[0]?.id ?? '');
       if (this.activeTab() === 'cycles' && this.cycle.reportId !== this.selectedReportId()) this.selectReport(this.selectedReportId());
     }, error: error => { this.loading.set(false); this.error.set(apiError(error)); } });
@@ -616,7 +643,32 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     this.selectTab(this.tabs[next].id);
     (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
   }
-  private emptyReport() { return { code: '', name: '', reportTypeId: 2 as number | null, ownerDivisionId: this.session.user()?.divisionId ?? '', receivingDivisionId: '', submittingDivisionId: '', submissionRecipientId: '', submissionDepartmentIds: [] as string[], frequency: this.defaultFrequency(), cycleRuleNameId: null as string | null, dueTime: '17:00', reportDeadlineOffsetDays: 0, componentDeadlineOffsetDays: 1, instructionReference: '', description: '' }; }
+  private emptyReport() {
+    return {
+      code: '', name: '', reportTypeId: 2 as number | null, singleComponent: true, useSameResponsibleDivision: true,
+      ownerDivisionId: '', receivingDivisionId: '', submittingDivisionId: '', preparingDivisionId: '',
+      submissionRecipientId: '', submissionDepartmentIds: [] as string[], frequency: this.defaultFrequency(),
+      cycleRuleNameId: null as string | null, dueTime: '17:00', reportDeadlineOffsetDays: 0, componentDeadlineOffsetDays: 1,
+      instructionReference: '', description: ''
+    };
+  }
+  protected setCreateDivision(field: CreateDivisionField, divisionId: string) {
+    if (this.report.useSameResponsibleDivision) {
+      for (const { key } of this.createDivisionFields) this.report[key] = divisionId;
+    } else {
+      this.report[field] = divisionId;
+    }
+  }
+  protected setResponsibleDivisionMode(sameDivision: boolean) {
+    this.report.useSameResponsibleDivision = sameDivision;
+    if (!sameDivision) return;
+    const selected = new Set(this.createDivisionFields
+      .filter(({ key }) => key !== 'preparingDivisionId' || this.report.singleComponent)
+      .map(({ key }) => this.report[key])
+      .filter(division => this.hasDivision(division)));
+    const [division] = selected;
+    this.setCreateDivision('ownerDivisionId', selected.size === 1 ? division : '');
+  }
   private defaultFrequency() {
     return this.hasFrequency('Monthly') ? 'Monthly' : this.frequencies()[0]?.value ?? '';
   }
@@ -647,8 +699,15 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   }
   protected addReport(form: NgForm) {
     if (form.invalid || !this.hasFrequency(this.report.frequency) || !this.validDestination(this.report) || this.busy()) return;
-    const dueTime = this.report.dueTime.length === 5 ? this.report.dueTime + ':00' : this.report.dueTime;
-    this.save(this.api.createReport({...this.report,dueTime}), 'Report created.', saved => { this.report=this.emptyReport(); this.selectedReportId.set(saved.id); this.selectTab('reports'); });
+    const { singleComponent, preparingDivisionId, ...report } = this.report;
+    const dueTime = report.dueTime.length === 5 ? report.dueTime + ':00' : report.dueTime;
+    const components = singleComponent ? [{ name: report.name, providerDivisionId: preparingDivisionId }] : [];
+    const message = singleComponent ? 'Report and component created.' : 'Report created.';
+    this.save(this.api.createReport({ ...report, dueTime, components }), message, saved => {
+      this.report = this.emptyReport();
+      this.selectedReportId.set(saved.id);
+      this.selectTab('reports');
+    });
   }
   protected editReport(report: ReportDefinition) {
     if (!report.canEdit || this.workspaceBusy()) return;
@@ -682,6 +741,25 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected clearEditFieldError(field: ReportEditField) {
     if (this.editFieldErrors()[field]) {
       this.editFieldErrors.update(errors => ({ ...errors, [field]: undefined }));
+    }
+  }
+  protected blocksSharedDivisionChange(report: ReportDefinition, divisionId: string) {
+    return !!report.useSameResponsibleDivision && this.editDivisionFields.some(({ key, lock }) =>
+      report.divisionLocks?.[lock] && report[key] !== divisionId);
+  }
+  protected setEditDivision(field: (typeof this.editDivisionFields)[number]['key'], divisionId: string | null) {
+    const draft = this.editDraft;
+    if (!draft) return;
+    if (!draft.report.useSameResponsibleDivision) {
+      if (field === 'ownerDivisionId') draft.values.ownerDivisionId = divisionId ?? '';
+      else draft.values[field] = divisionId;
+      this.clearEditFieldError(field);
+      return;
+    }
+    if (!divisionId || this.blocksSharedDivisionChange(draft.report, divisionId)) return;
+    for (const { key } of this.editDivisionFields) {
+      draft.values[key] = divisionId;
+      this.clearEditFieldError(key);
     }
   }
   protected updateEditDestination(destination: SubmissionDestination) {

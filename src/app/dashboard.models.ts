@@ -67,6 +67,7 @@ export interface ReportConfigurationUpdate extends SubmissionDestination {
   rowVersion: string;
 }
 export interface ReportDefinition {
+  useSameResponsibleDivision?: boolean;
   cycleRuleNameId?: string | null;
   effectiveFrom?: string | null;
   rowVersion: string;

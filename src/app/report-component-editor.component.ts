@@ -46,7 +46,7 @@ export interface ReportComponentDraft {
         }
         @if (embedded() && !creating()) {
           <button class="secondary" type="button" (click)="loadComponents()" [disabled]="!reportId || loadingComponents() || saving()">Refresh</button>
-          <button type="button" class="primary" [disabled]="saving()" (click)="creating.set(true)">Add component</button>
+          <button type="button" class="primary" [disabled]="saving()" (click)="openCreate()">Add component</button>
         } @else if (!embedded()) {
           <button type="button" class="icon-button" aria-label="Close component panel" [disabled]="saving()" (click)="cancelled.emit()">×</button>
         }
@@ -98,6 +98,10 @@ export class ReportComponentEditorComponent implements OnChanges {
     }, { injector: this.injector });
   }
   isSaving() { return this.saving(); }
+  protected openCreate() {
+    if (!this.fields.providerDivisionId) this.fields.providerDivisionId = this.defaultPreparingDivision();
+    this.creating.set(true);
+  }
   protected cancelCreate() { if(this.embedded()) this.creating.set(false); else this.cancelled.emit(); }
   readonly initialReportId=input(''); readonly reports=input<ReportDefinition[]>([]); readonly drafts=input<ReportComponentDraft[]>([]); readonly draftReceivingDivisionId=input('');
   readonly lookups=input.required<Lookups>(); readonly reportName=input('');
@@ -146,6 +150,13 @@ export class ReportComponentEditorComponent implements OnChanges {
   }
 
   protected selectedReport(){return this.reports().find(report=>report.id===this.reportId);}
+  private defaultPreparingDivision() {
+    const report = this.selectedReport();
+    if (!report?.useSameResponsibleDivision) return '';
+    const division = report.ownerDivisionId;
+    return report.receivingDivisionId === division && report.submittingDivisionId === division &&
+      this.lookups().divisions.some(item => item.id === division) ? division : '';
+  }
   protected receiver(){
     if(!this.reportId)return this.draftReceivingDivisionId();
     const configured=this.selectedReport()?.receivingDivisionId;if(configured)return configured;
