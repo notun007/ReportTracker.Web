@@ -19,7 +19,7 @@
     }
   </aside>
   @if (!navCollapsed()) { <button type="button" class="sidebar-backdrop" aria-label="Close navigation" (click)="navCollapsed.set(true)"></button> }
-  <main>
+  <main [class.component-work-queue]="splitComponentColumns()">
     <header class="topbar"><div class="topbar-left"><button class="icon-button menu" type="button" (click)="navCollapsed.set(!navCollapsed())" aria-label="Toggle navigation" aria-controls="workspace-sidebar" [attr.aria-expanded]="!navCollapsed()">☰</button><div><h1>{{ viewLabel() || 'ReportTracker' }}</h1>@if (view() === 'Reporting Overview') { <span>Track regulatory components, deadlines, readiness and submissions</span> }</div></div><div class="topbar-actions"><label class="global-search"><span aria-hidden="true">⌕</span><input [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Search reports, components, officers…" aria-label="Search"></label><button class="notification icon-button" aria-label="Notifications">♢<b>{{ dashboard()?.overdue ?? 0 }}</b></button><span class="avatar">{{ (session.user()?.displayName || 'U').slice(0,2).toUpperCase() }}</span><span class="user-name"><strong>{{ session.user()?.displayName }}</strong><small>Authorized user</small></span><button class="link-button" type="button" (click)="logout()">Sign out</button></div></header>
     <div class="content">
       @if (error()) { <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="reload()">Retry</button></div> }
@@ -43,6 +43,7 @@
             <app-operations-pages [page]="view()" />
           } @else {
             @let incoming = incomingView();
+            @let splitColumns = splitComponentColumns();
             <section class="filter-panel" [class.incoming-filters]="incoming" aria-label="Work queue filters">
               <label>Division<select [ngModel]="divisionFilter()" (ngModelChange)="divisionFilter.set($event)"><option>All divisions</option>@for (division of divisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }</select></label>
               <label>Report
@@ -79,16 +80,51 @@
               <label>{{ incoming ? 'Sending status' : 'Status' }}<select [ngModel]="activeFilter()" (ngModelChange)="setFilter($event)"><option>All</option><option>Not Sent</option><option>Partially Sent</option><option>Sent</option>@if (!incoming) { <option>Evidence Pending</option> }</select></label>
               <button class="link-button" type="button" (click)="clearFilters()">Clear filters</button>
             </section>
-            <section class="tracker-panel work-queue"><div class="panel-heading"><div><h3>{{ view() === 'Reporting Overview' ? 'My work queue' : view() }}</h3><span>{{ filtered().length }} authorized records</span></div><button class="secondary" type="button" (click)="reload()" [disabled]="loading()">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Report / component</th><th>Period</th><th>Responsibility</th><th>{{ incoming ? 'Preparing officer' : 'Assigned officer' }}</th><th>Deadline</th><th>{{ incoming ? 'Sending / receipt status' : 'Status / readiness' }}</th><th>Action</th></tr></thead><tbody>
+            <section class="tracker-panel work-queue">
+              <div class="panel-heading">
+                <div>
+                  @if (view() !== 'Incoming Readiness') {
+                    <h3>{{ view() === 'Reporting Overview' ? 'My work queue' : view() }}</h3>
+                  }
+                  <span>{{ filtered().length }} authorized records</span>
+                </div>
+                <button class="secondary" type="button" (click)="reload()" [disabled]="loading()">Refresh</button>
+              </div>
+              <div class="table-wrap"><table [class.split-component-table]="splitColumns"><thead><tr>
+              @if (splitColumns) {
+                <th scope="col">Report</th><th scope="col">Component</th>
+              } @else {
+                <th scope="col">Report / component</th>
+              }
+              <th scope="col">{{ splitColumns ? 'Reporting period' : 'Period' }}</th>
+              <th scope="col">Responsibility</th><th scope="col">{{ incoming ? 'Preparing officer' : 'Assigned officer' }}</th>
+              <th scope="col">Deadline</th><th scope="col">{{ incoming ? 'Sending / receipt status' : 'Status / readiness' }}</th><th scope="col">Action</th>
+            </tr></thead><tbody>
               @for (row of filtered(); track row.id) {
                 <tr>
-                  <td><strong>{{ row.report }}</strong><span>{{ row.obligation }}</span></td>
+                  @if (splitColumns) {
+                    <td><strong>{{ row.report }}</strong></td>
+                    <td>{{ row.obligation }}</td>
+                  } @else {
+                    <td><strong>{{ row.report }}</strong><span>{{ row.obligation }}</span></td>
+                  }
                   <td>{{ row.period }}</td>
                   <td>{{ incoming ? 'Receive component' : row.type === 'BB' ? 'Final submission' : row.type === 'Internal' ? 'Prepare and submit' : 'Correction' }}</td>
                   <td>{{ row.owner }}</td>
-                  <td><strong>{{ row.dueAtUtc | date:'dd MMM y':'+0600' }}</strong><span [class.overdue-text]="row.timeliness === 'Overdue' || row.timeliness === 'Sent Late'">{{ row.timeliness }}</span></td>
                   <td>
-                    <span class="status" [class]="statusClass(row.sendingStatus)">{{ row.sendingStatus }}</span>
+                    <strong>{{ row.dueAtUtc | date:'dd MMM y':'+0600' }}</strong>
+                    <span class="deadline-status" [class.overdue-text]="row.timeliness === 'Overdue' || row.timeliness === 'Sent Late'"
+                      [attr.data-timeliness]="view() === 'Incoming Readiness' ? statusClass(row.timeliness) : null">{{ row.timeliness }}</span>
+                  </td>
+                  <td>
+                    @if (view() === 'Incoming Readiness' && (row.sendingStatus === 'Sent' || row.sendingStatus === 'Not Sent')) {
+                      <span class="sending-state" [class.sending-state-complete]="row.sendingStatus === 'Sent'">
+                        <span aria-hidden="true">{{ row.sendingStatus === 'Sent' ? '✓' : '○' }}</span>
+                        {{ row.sendingStatus }}
+                      </span>
+                    } @else {
+                      <span class="status" [class]="statusClass(row.sendingStatus)">{{ row.sendingStatus }}</span>
+                    }
                     @if (incoming) {
                       <span>Receipt: {{ row.receiptStatus }}</span>
                     } @else if (row.type === 'BB') {
@@ -115,7 +151,7 @@
                   </div></td>
                 </tr>
               }
-              @empty { <tr><td colspan="7" class="empty">No records match this view.</td></tr> }
+              @empty { <tr><td [attr.colspan]="splitColumns ? 8 : 7" class="empty">No records match this view.</td></tr> }
             </tbody></table></div></section>
             @if (view() === 'Reporting Overview') { <section class="insights"><article class="readiness-preview"><div class="article-heading"><div><h3>Component readiness</h3><span>Final reports with configured dependencies</span></div><button class="link-button" type="button" (click)="navigate('Submission Readiness')">View readiness →</button></div><div class="readiness-list">@for (row of data.upcoming; track row.id) { @if (row.type === 'BB' && row.requiredComponentCount > 0) { <div><span><strong>{{ row.report }}</strong><small>{{ row.period }}</small></span><span class="readiness-count">{{ row.completedComponentCount }} / {{ row.requiredComponentCount }}</span><div class="progress"><span [style.width.%]="readinessPercent(row)"></span></div></div> } }</div></article><article class="risk-panel"><div class="article-heading"><div><h3>Sending status</h3><span>Current authorized obligations</span></div></div><div class="bars">@for (item of data.performance; track item.status) { <div class="bar-item"><div class="bar-track"><div class="bar-fill" [class]="statusClass(item.status)" [style.height.%]="item.count / maxPerformance() * 100"><b>{{ item.count }}</b></div></div><span>{{ item.status }}</span></div> }</div></article></section> }
           }
@@ -125,9 +161,15 @@
   </main>
 </div>
 @if (selected(); as row) {
-  <dialog #recordDialog class="modal" aria-labelledby="record-title" (cancel)="closeRecord($event)"><div class="modal-header"><div><h2 id="record-title">{{ row.type === 'BB' ? 'Record main report submission' : 'Record component submission' }}</h2><p>{{ row.report }} · {{ row.period }} · {{ row.obligation }}</p></div><button class="icon-button" type="button" (click)="closeRecord()" [disabled]="saving()" aria-label="Close">×</button></div><div class="notice"><strong>This records an event already performed outside ReportTracker.</strong><span>Enter the dispatch details accurately. Previous events remain in the audit history.</span></div>
+  <dialog #recordDialog class="modal" [class.component-submission-dialog]="view() === 'Component Submission'"
+    aria-labelledby="record-title" (cancel)="closeRecord($event)"><div class="modal-header"><div><h2 id="record-title">{{ row.type === 'BB' ? 'Record main report submission' : 'Record component submission' }}</h2><p>{{ row.report }} · {{ row.period }} · {{ row.obligation }}</p></div><button class="icon-button" type="button" (click)="closeRecord()" [disabled]="saving()" aria-label="Close">×</button></div><div class="notice"><strong>This records an event already performed outside ReportTracker.</strong><span>Enter the dispatch details accurately. Previous events remain in the audit history.</span></div>
     @if (recordError()) { <div class="error-banner" role="alert">{{ recordError() }}</div> }
-    <form #recordForm="ngForm" (ngSubmit)="saveRecord(recordForm)"><label>{{ row.type === 'BB' ? 'Submission recipient' : 'Recipient' }}<input name="recipient" [(ngModel)]="form.recipient" required maxlength="4000"></label><label>Channel<select name="channel" [(ngModel)]="form.channel"><option>Portal</option><option>Email</option><option>Physical letter</option><option>Other</option></select></label><label>Actual sent time (Asia/Dhaka)<input type="datetime-local" name="actualSent" [(ngModel)]="form.actualSentLocal" required></label><label>Dispatch or message reference<input name="reference" [(ngModel)]="form.reference" maxlength="250"></label><label class="checkbox full"><input type="checkbox" name="partial" [(ngModel)]="form.isPartial">This is a partial submission</label>@if (form.isPartial) { <label class="full">Included component names<input name="scopeNames" [(ngModel)]="form.scopeNames" required maxlength="5000" placeholder="Separate names with commas"></label> }<label class="full">Tracking remarks<textarea name="remarks" [(ngModel)]="form.trackingRemarks" rows="3" maxlength="1000" placeholder="Do not include report contents"></textarea></label><div class="modal-actions"><button class="secondary" type="button" (click)="closeRecord()" [disabled]="saving()">Cancel</button><button class="primary" type="submit" [disabled]="saving() || recordForm.invalid || (form.isPartial && !form.scopeNames.trim())">{{ saving() ? 'Saving…' : 'Save submission record' }}</button></div></form>
+    <form #recordForm="ngForm" (ngSubmit)="saveRecord(recordForm)">
+      <label>{{ row.type === 'Internal' ? 'Receiving division' : row.type === 'BB' ? 'Submission recipient' : 'Recipient' }}
+        <input name="recipient" [(ngModel)]="form.recipient" [readOnly]="row.type === 'Internal'" required maxlength="4000">
+      </label>
+      <label>Channel<select name="channel" [(ngModel)]="form.channel"><option>Portal</option><option>Email</option><option>Physical letter</option><option>Other</option></select></label><label>Actual sent time (Asia/Dhaka)<input type="datetime-local" name="actualSent" [(ngModel)]="form.actualSentLocal" required></label><label>Dispatch or message reference<input name="reference" [(ngModel)]="form.reference" maxlength="250"></label><label class="checkbox full"><input type="checkbox" name="partial" [(ngModel)]="form.isPartial">This is a partial submission</label>@if (form.isPartial) { <label class="full">Included component names<input name="scopeNames" [(ngModel)]="form.scopeNames" required maxlength="5000" placeholder="Separate names with commas"></label> }<label class="full">Tracking remarks<textarea name="remarks" [(ngModel)]="form.trackingRemarks" rows="3" maxlength="1000" placeholder="Do not include report contents"></textarea></label><div class="modal-actions"><button class="secondary" type="button" (click)="closeRecord()" [disabled]="saving()">Cancel</button><button class="primary" type="submit" [disabled]="saving() || recordForm.invalid || (form.isPartial && !form.scopeNames.trim())">{{ saving() ? 'Saving…' : 'Save submission record' }}</button></div>
+    </form>
   </dialog>
 }
 @if (historyRow(); as row) {

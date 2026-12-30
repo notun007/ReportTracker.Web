@@ -77,6 +77,8 @@ export class App {
   protected readonly reports = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.report)));
   protected readonly owners = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.owner.split('·')[0].trim())));
   protected readonly incomingView = computed(() => ['Incoming Components','Incoming Readiness'].includes(this.view()));
+  protected readonly splitComponentColumns = computed(() =>
+    this.view() === 'Component Submission' || this.view() === 'Incoming Readiness');
   protected readonly coordinatorDirectoryView = computed(() => ['Report Profile','Reporting Cycles','Submission Recipient'].includes(this.view()));
   private readonly incomingRows = computed(() => (this.dashboard()?.upcoming ?? [])
     .filter(row => row.type === 'Internal' && (this.view() === 'Incoming Readiness' ? row.isCoordinatorVisible : row.isAssignedReceiver)));
@@ -160,7 +162,8 @@ export class App {
   protected saveRecord(form: NgForm) {
     const row = this.selected(); if (!row || form.invalid || this.saving()) return;
     this.saving.set(true); this.recordError.set('');
-    this.api.recordSending(row.id, { recipient: this.form.recipient.trim(), channel: this.form.channel,
+    const recipient = row.type === 'Internal' ? row.recipient : this.form.recipient;
+    this.api.recordSending(row.id, { recipient: recipient.trim(), channel: this.form.channel,
       actualSentAtUtc: new Date(this.form.actualSentLocal + '+06:00').toISOString(), reference: this.form.reference.trim() || null,
       isPartial: this.form.isPartial, scopeNames: this.form.isPartial ? this.form.scopeNames.split(',').map(x => x.trim()).filter(Boolean) : null,
       trackingRemarks: this.form.trackingRemarks.trim() || null, rowVersion: row.rowVersion
