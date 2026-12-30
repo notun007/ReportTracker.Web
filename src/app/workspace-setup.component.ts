@@ -345,7 +345,7 @@ const reportFrequencyByCode = new Map([
                       <div class="cycle-year-context"><div><strong>{{ cycle.reportingYear }} reporting year</strong><span>@if (weeklyRule(); as rule) { Choose a start date in the weekly sequence. The period ends {{ rule.daysAfterStart }} days later. } @else { Both dates must be inside this year and may not overlap an existing period. }</span></div><span class="cycle-periods">{{ manualYearCyclesSummary() }}</span></div>
                       @if (manualCycleConflict(); as conflict) { <p class="error-banner cycle-conflict" role="alert">{{ conflict }}</p> }
                     }
-                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the submitting division, assigned officers and recipients before creating this cycle. Review the report setup in Report Configuration.</p> }
+                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the task divisions, required component assignments, and recipients before creating this cycle.</p> }
                     <p class="cycle-deadline-note">Deadlines are calculated from this report's calendar-day rule. You may adjust them for this cycle before saving.</p>
                     <div class="form-grid">@for (task of tasks; track $index; let i = $index) { <label class="report-field"><span>{{ task.type === 'BB' ? 'Final submission deadline (Asia/Dhaka)' : task.name + ' deadline (Asia/Dhaka)' }}</span><input type="datetime-local" [name]="'due'+i" [(ngModel)]="task.dueLocal" required></label> }</div>
                     @if (cycleEditorMode()==='detail' && !tasks.length) { <p class="cycle-notice">No tasks were saved for this cycle.</p> }
@@ -504,7 +504,10 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     const task = this.newTask();
     if (report) {
       task.recipient = report.submissionDestination ?? report.bbRecipient; task.divisionId = report.submittingDivisionId ?? ''; task.primaryAssigneeId = report.primarySubmittingAssigneeId ?? ''; task.alternateAssigneeId = report.alternateSubmittingAssigneeId ?? '';
-      if (!this.hasOfficer(task.divisionId, task.primaryAssigneeId)) task.primaryAssigneeId = '';
+      if (!this.hasOfficer(task.divisionId, task.primaryAssigneeId)) {
+        task.primaryAssigneeId = '';
+        task.alternateAssigneeId = '';
+      }
     }
     this.tasks = [task];
   }
@@ -602,7 +605,12 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     return Number.isFinite(timestamp) ? new Date(timestamp + 6 * 60 * 60 * 1000).toISOString().slice(0, 16) : '';
   }
 
-  protected cycleAssignmentsMissing() { return this.tasks.some(task=>!task.divisionId || !task.primaryAssigneeId || !this.hasOfficer(task.divisionId,task.primaryAssigneeId) || !task.recipient.trim() || (task.alternateAssigneeId && !this.hasOfficer(task.divisionId,task.alternateAssigneeId)) || (task.type==='Internal' && task.receiptRequired && !task.receivingDivisionId)); }
+  protected cycleAssignmentsMissing() {
+    return this.tasks.some(task => !task.divisionId || !task.recipient.trim() ||
+      (task.primaryAssigneeId ? !this.hasOfficer(task.divisionId, task.primaryAssigneeId) : task.type === 'Internal' || !!task.alternateAssigneeId) ||
+      (task.alternateAssigneeId && !this.hasOfficer(task.divisionId, task.alternateAssigneeId)) ||
+      (task.type === 'Internal' && task.receiptRequired && !task.receivingDivisionId));
+  }
   protected divisionName(id: string | null) { return this.lookups().divisions.find(d => d.id === id)?.name ?? 'Not configured'; }
   protected workspaceBusy() { return this.assignmentSaving() || this.busy() || (this.componentEditor()?.isSaving() ?? false); }
   protected recipientName(report: ReportDefinition) {
@@ -821,7 +829,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected addCycle(form: NgForm) {
     if (form.invalid || this.busy() || this.cycleAssignmentsMissing() || this.manualCycleConflict()) return;
     if (this.savedCycleId || this.cyclesLoading() || this.cycleLoadError() || !this.cycle.reportId) return;
-    const obligations = this.tasks.map(task => ({ ...task, receivingDivisionId: task.type === 'Internal' ? task.receivingDivisionId || null : null, alternateAssigneeId: task.alternateAssigneeId || null, dueAtUtc: new Date(task.dueLocal + '+06:00').toISOString() }));
+    const obligations = this.tasks.map(task => ({ ...task, receivingDivisionId: task.type === 'Internal' ? task.receivingDivisionId || null : null, primaryAssigneeId: task.primaryAssigneeId || null, alternateAssigneeId: task.alternateAssigneeId || null, dueAtUtc: new Date(task.dueLocal + '+06:00').toISOString() }));
     this.save(this.api.createCycle(this.cycle.reportId, { ...this.cycle, obligations }), 'Reporting cycle created. Obligations are now available in the trackers.', () => { this.selectReport(this.cycle.reportId); });
   }
   private newTask() { return { name: 'Final submission', type: 'BB', divisionId: this.session.user()?.divisionId ?? '', primaryAssigneeId: this.session.user()?.id ?? '', alternateAssigneeId: '', receivingDivisionId: '', divisionName: '', primaryAssigneeName: '', alternateAssigneeName: '', recipient: '', dueLocal: '', receiptRequired: false, evidenceRequired: false }; }

@@ -78,7 +78,7 @@ export class App {
   protected readonly owners = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.owner.split('·')[0].trim())));
   protected readonly incomingView = computed(() => ['Incoming Components','Incoming Readiness'].includes(this.view()));
   protected readonly splitComponentColumns = computed(() =>
-    this.view() === 'Component Submission' || this.view() === 'Incoming Readiness');
+    this.view() === 'Component Submission' || this.incomingView());
   protected readonly coordinatorDirectoryView = computed(() => ['Report Profile','Reporting Cycles','Submission Recipient'].includes(this.view()));
   private readonly incomingRows = computed(() => (this.dashboard()?.upcoming ?? [])
     .filter(row => row.type === 'Internal' && (this.view() === 'Incoming Readiness' ? row.isCoordinatorVisible : row.isAssignedReceiver)));

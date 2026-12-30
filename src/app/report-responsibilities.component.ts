@@ -97,7 +97,7 @@ export class ReportResponsibilityAssignmentsComponent {
   }
   protected selectPrimary(key: AssignmentKey, id: string) {
     this.form[key].primaryAssigneeId = id;
-    if (this.form[key].alternateAssigneeId === id) this.form[key].alternateAssigneeId = '';
+    if (!id || this.form[key].alternateAssigneeId === id) this.form[key].alternateAssigneeId = '';
   }
   protected valid() {
     const data = this.directory();
@@ -106,6 +106,7 @@ export class ReportResponsibilityAssignmentsComponent {
       data.existingReceiverCount <= 2 &&
       this.sections.every(({ key }) => {
         const pair = this.form[key];
+        if (!pair.primaryAssigneeId) return !pair.alternateAssigneeId;
         return (
           !!data[key].divisionId &&
           this.hasAssignee(data[key], pair.primaryAssigneeId) &&
@@ -149,8 +150,10 @@ export class ReportResponsibilityAssignmentsComponent {
   }
   protected assignmentStatus(key: AssignmentKey) {
     const data = this.directory();
-    if (!data || !this.hasAssignee(data[key], this.form[key].primaryAssigneeId))
-      return 'Primary needed';
+    if (!data || !this.hasAssignee(data[key], this.form[key].primaryAssigneeId)) {
+      if (this.form[key].primaryAssigneeId) return 'Review primary';
+      return key === 'finalSubmission' ? 'Unassigned' : 'Division access';
+    }
     const pair = this.form[key];
     if (
       pair.alternateAssigneeId &&
@@ -208,10 +211,10 @@ export class ReportResponsibilityAssignmentsComponent {
   protected save(form: NgForm) {
     const data = this.directory();
     if (!data || form.invalid || !this.valid() || this.busy()) return;
-    const pair = (key: AssignmentKey) => ({
+    const pair = (key: AssignmentKey) => this.form[key].primaryAssigneeId ? ({
       primaryAssigneeId: this.form[key].primaryAssigneeId,
       alternateAssigneeId: this.form[key].alternateAssigneeId || null,
-    });
+    }) : null;
     this.busy.set(true);
     this.saving.emit(true);
     this.error.set('');

@@ -98,14 +98,14 @@ import { EvidenceItem, Obligation, ObligationActions, ReceiptItem } from './dash
                 <button class="primary" type="submit" [disabled]="busy() || receiptForm.invalid">{{ receiptOnly() && receipt.isDisputed ? 'Record dispute' : permissions.isExternalReceipt ? 'Record recipient acknowledgment' : 'Confirm receipt' }}</button>
               </form>
             } @else if (readOnly()) {
-              <p class="receipt-next">{{ permissions.hasSending ? 'The assigned receiving officer can confirm receipt in Incoming Components.' : 'The preparing officer must record dispatch before receipt can be confirmed.' }}</p>
+              <p class="receipt-next">{{ permissions.hasSending ? 'An eligible receiving officer can confirm receipt in Incoming Components.' : 'The preparing officer must record dispatch before receipt can be confirmed.' }}</p>
             } @else if (receiptOnly()) {
               <p class="receipt-next">{{ permissions.hasSending ? 'Your account can review receipt history for this task. A designated receiving officer who did not prepare the component or record its dispatch can confirm receipt.' : 'The preparing officer must record dispatch before an eligible receiving officer can confirm receipt.' }}</p>
             } @else {
               <p>{{ !permissions.hasSending ? 'Receipt can be recorded after a submission has been recorded.' : permissions.isExternalReceipt ? 'A separate authorized coordinator records the recipient acknowledgment. Senders can view the history here.' : permissions.receivingDivisionName ? 'A designated receiving officer in ' + permissions.receivingDivisionName + ' confirms receipt. Division membership alone does not grant authority.' : 'A coordinator must assign the receiving division before an internal officer can confirm receipt.' }}</p>
             }
             @if (!receiptOnly() && permissions.canAssignReceiver) {
-              <details><summary>Receiving responsibility</summary><p>Choose the receiving division, then assign named receiving officers. The sender remains excluded.</p>
+              <details><summary>Receiving responsibility</summary><p>Choose the receiving division. Name receiving officers to limit access, or leave them unassigned to use division access. The sender remains excluded.</p>
                 <form #receiverForm="ngForm" (ngSubmit)="assignReceiver(receiverForm)"><label>Receiving division<select name="receivingDivision" [(ngModel)]="receivingDivisionId" required><option value="">Choose receiving division</option>@for (division of permissions.receivingDivisions; track division.id) { <option [value]="division.id">{{ division.name }}</option> }</select></label><button class="primary" type="submit" [disabled]="busy() || receiverForm.invalid || receivingDivisionId === permissions.receivingDivisionId">Save receiving division</button></form>
               </details>
             }

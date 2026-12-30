@@ -138,7 +138,7 @@ export interface ReceivingOfficerDirectory { reportId:string; divisionId:string;
 export interface AssigneePair { primaryAssigneeId:string; alternateAssigneeId:string|null; }
 export interface ResponsibilitySection { divisionId:string|null; division:string; assignees:Lookup[]; primaryAssigneeId:string|null; alternateAssigneeId:string|null; }
 export interface ReportResponsibilityAssignments { reportId:string; report:string; rowVersion:string; controller:ResponsibilitySection; receiver:ResponsibilitySection; finalSubmission:ResponsibilitySection; existingReceiverCount:number; }
-export interface SaveReportResponsibilityAssignments { controller:AssigneePair; receiver:AssigneePair; finalSubmission:AssigneePair; rowVersion:string; }
+export interface SaveReportResponsibilityAssignments { controller:AssigneePair|null; receiver:AssigneePair|null; finalSubmission:AssigneePair|null; rowVersion:string; }
 
 export interface ComponentTeamItem { reportId:string; reportCode:string; reportName:string; preparingDivision:string; component:ComponentDefinition; }
 export interface ComponentTeamDirectory { components:ComponentTeamItem[]; members:(Lookup & {divisionId:string})[]; }

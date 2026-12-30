@@ -100,7 +100,7 @@
             <strong>{{ info.division }}</strong>
           </div>
           <div class="oa-field">
-            <label [for]="section.key + 'Primary'">Primary Assignee <span>Required</span></label>
+            <label [for]="section.key + 'Primary'">Primary Assignee <span>{{ section.key === 'finalSubmission' ? 'Required to submit' : 'Optional' }}</span></label>
             <div
               class="oa-select"
               [class.oa-selected]="hasAssignee(info, form[section.key].primaryAssigneeId)"
@@ -113,9 +113,8 @@
                 [name]="section.key + 'Primary'"
                 [ngModel]="form[section.key].primaryAssigneeId"
                 (ngModelChange)="selectPrimary(section.key, $event)"
-                required
               >
-                <option value="">Choose primary assignee</option>
+                <option value="">{{ section.key === 'finalSubmission' ? 'Unassigned' : 'Use division access' }}</option>
                 @if (
                   form[section.key].primaryAssigneeId &&
                   !hasAssignee(info, form[section.key].primaryAssigneeId)
@@ -185,6 +184,8 @@
             </p>
           } @else if (!info.assignees.length) {
             <p class="oa-card-note">No active officers are available in this division.</p>
+          } @else if (!form[section.key].primaryAssigneeId) {
+            <p class="oa-card-note">{{ section.key === 'finalSubmission' ? 'Cycles can be created now. Assign a submitter before recording final submission.' : 'Users in this division with the matching role have access until an officer is assigned.' }}</p>
           }
           <div class="oa-card-actions">
             <button class="secondary" type="button" [attr.aria-label]="'Unassign ' + section.responsibility"
@@ -234,6 +235,9 @@
   <header class="modal-header"><h2 id="unassign-heading">Unassign {{ pendingUnassign()?.responsibility }}?</h2></header>
   <div class="oa-unassign-body">
     <p>Remove the saved primary and alternate assignees for {{ directory()?.report }}.</p>
+    @if (pendingUnassign()?.key === 'receiver' || pendingUnassign()?.key === 'controller') {
+      <p>Access will reopen to active users in the configured division who have the matching role.</p>
+    }
     <div class="oa-unassign-actions">
       <button class="secondary" type="button" autofocus (click)="unassignDialog.close()">Cancel</button>
       <button class="primary" type="button" (click)="unassign(unassignDialog)">Unassign</button>

@@ -83,7 +83,7 @@
             <section class="tracker-panel work-queue">
               <div class="panel-heading">
                 <div>
-                  @if (view() !== 'Incoming Readiness') {
+                  @if (!incoming) {
                     <h3>{{ view() === 'Reporting Overview' ? 'My work queue' : view() }}</h3>
                   }
                   <span>{{ filtered().length }} authorized records</span>
