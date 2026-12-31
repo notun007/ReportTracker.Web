@@ -105,6 +105,13 @@ export interface ComponentDeadlinePlanItem { componentId:string; componentName:s
 export interface YearlyCyclePlanItem { reportId:string; reportCode:string; reportName:string; frequency:string; periodKey:string; periodLabel:string; periodStart:string; periodEnd:string; finalDeadline:string|null; defaultComponentDeadline:string|null; componentDeadlines:ComponentDeadlinePlanItem[]; status:'New'|'Existing'|'Skipped'; reason:string|null; }
 export interface YearlyCyclePreview { year:number; reportsEvaluated:number; totalCycles:number; newCycles:number; existingCycles:number; skippedCycles:number; items:YearlyCyclePlanItem[]; schedule:{ frequency:string; cycleRuleName:string|null; firstPeriodStart?:string|null } | null; }
 export interface YearlyCycleGenerationResult { year:number; reportsEvaluated:number; cyclesCreated:number; existingCycles:number; skippedCycles:number; componentsCreated:number; warnings:string[]; }
+export interface GenerateCycleResult { cycleId:string; periodLabel:string; created:boolean; }
+export interface ManualCyclePeriod {
+  periodKey: string; periodLabel: string; periodStart: string; periodEnd: string;
+  frequency: string; cycleRuleName: string; finalDueAtUtc: string; receiptRequired: boolean;
+  components: { name: string; deadlineLeadDays: number }[];
+}
+export interface ManualCyclePeriods { year: number; selectedPeriodKey: string | null; periods: ManualCyclePeriod[]; }
 
 
 export interface ReportingCycle {

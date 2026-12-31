@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { catchError, switchMap, tap, throwError, timeout, TimeoutError } from 'rxjs';
-import type { CycleRuleNameItem, CycleRulePreviewItem, Weekday } from './dashboard.models';
+import type { CycleRuleNameItem, CycleRulePreviewItem, ManualCyclePeriods, Weekday } from './dashboard.models';
 import type { ContributorRole, CoordinatorReportProfile, ReportConfigurationUpdate } from './dashboard.models';
 import { ComponentTeamDirectory, ReportResponsibilityAssignments, SaveReportResponsibilityAssignments, WeeklyPresetPeriod, ReportingFrequencyItem, SchedulePresetDirectory, SchedulePresetItem, SchedulePresetPeriod, DivisionItem, ComponentContributor, Lookup, SubmissionDestination, SubmissionRecipient, ReceivingOfficerDirectory, ObligationActions, ReceiptItem, ReportingCycle, DashboardSummary, SendingRecord, SendingHistory, SessionResponse, SessionUser, Lookups, ReportDefinition, UserItem, ComponentDefinition, SubmissionReadiness, EvidenceItem, ExtensionItem, ReminderPolicy, NotificationItem, CalendarItem, ManagementAnalytics, YearlyCyclePreview, YearlyCycleGenerationResult } from './dashboard.models';
 
@@ -77,6 +77,9 @@ export class DashboardService {
   setReportResponsibilities(id:string,body:unknown) { return this.http.put<void>(`/api/setup/reports/${id}/responsibilities`,body); }
   cycles(id: string) { return this.http.get<ReportingCycle[]>(`/api/setup/reports/${id}/cycles`); }
   createCycle(id: string, body: unknown) { return this.http.post(`/api/setup/reports/${id}/cycles`, body); }
+  manualCyclePeriods(id: string, year?: number) {
+    return this.http.get<ManualCyclePeriods>(`/api/setup/reports/${id}/manual-cycle-periods`, { params: year === undefined ? {} : { year } });
+  }
   reportingFrequencies() { return this.http.get<ReportingFrequencyItem[]>('/api/setup/reporting-frequencies'); }
   createReportingFrequency(body: {code:string; name:string; displayOrder:number}) {
     return this.http.post<ReportingFrequencyItem>('/api/setup/reporting-frequencies', body);
@@ -141,6 +144,7 @@ export class DashboardService {
   analytics() { return this.http.get<ManagementAnalytics>('/api/operations/analytics'); }
   generateCycles(through:string) { return this.http.post('/api/automation/generate-cycles',{}, {params:{through}}); }
   previewYearlyCycles(year:number, reportId?:string) { return this.http.get<YearlyCyclePreview>('/api/automation/yearly-cycles/preview',{params:{year,...(reportId ? {reportId} : {})}}); }
+  generateCycle(reportId:string) { return this.http.post<import('./dashboard.models').GenerateCycleResult>(`/api/automation/reports/${reportId}/cycle`, {}); }
   generateYearlyCycles(year:number, reportId:string|null, periodKeys?:string[]) { return this.http.post<YearlyCycleGenerationResult>('/api/automation/yearly-cycles',{reportId,periodKeys}, {params:{year}}); }
   changeUserStatus(id:string,isActive:boolean) { return this.http.patch<void>(`/api/setup/users/${id}/status`,{isActive}); }
   resetPassword(id:string,newPassword:string) { return this.http.post<void>(`/api/setup/users/${id}/reset-password`,{newPassword}); }
