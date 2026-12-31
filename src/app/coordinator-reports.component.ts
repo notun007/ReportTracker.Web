@@ -32,7 +32,7 @@ type Details = { key: string; loading?: boolean; error?: string; profile?: Coord
     } @else {
       <label class="setup-card report-selector">Report
         <select [ngModel]="reportId()" (ngModelChange)="reportId.set($event)">
-          @for (report of reports(); track report.id) { <option [value]="report.id">{{ report.code }} — {{ report.name }}</option> }
+          @for (report of reports(); track report.id) { <option [value]="report.id">{{ report.name }} - {{ report.code }}</option> }
         </select>
       </label>
       @if (selected(); as report) {

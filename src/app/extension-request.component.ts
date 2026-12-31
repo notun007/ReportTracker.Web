@@ -27,7 +27,7 @@ import { DashboardService, apiError } from './dashboard.service';
           <select name="extensionObligation" [ngModel]="selectedId()" (ngModelChange)="selectTask($event)" required [disabled]="busy()">
             <option value="">Choose the task that needs more time</option>
             @for (task of obligations(); track task.id) {
-              <option [value]="task.id">{{ task.report }} · {{ task.period }} · {{ task.obligation }}{{ pendingIds().includes(task.id) ? ' — extension pending' : '' }}</option>
+              <option [value]="task.id">{{ task.report }}{{ task.reportCode ? ' - ' + task.reportCode : '' }} · {{ task.period }} · {{ task.obligation }}{{ pendingIds().includes(task.id) ? ' — extension pending' : '' }}</option>
             }
           </select>
         </label>

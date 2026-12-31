@@ -23,7 +23,8 @@
     <app-schedule-presets (notification)="notify($event.text, $event.error)" />
   </app-cycle-rule-names>
 } @else {
-<section class="setup-card entry-card report-inline-layout" [class.users-screen]="active() === 'users'" aria-labelledby="admin-entry-title">
+@if (active() !== 'users') {
+<section class="setup-card entry-card report-inline-layout" aria-labelledby="admin-entry-title">
   <h2 id="admin-entry-title">{{ active() === 'recipients' ? 'Add submission recipient' : screen().title }}</h2>
   @if (loadError()) {
     <div class="error-banner" role="alert">{{ loadError() }} <button type="button" (click)="retry()">Retry</button></div>
@@ -40,34 +41,6 @@
           <input name="name" [(ngModel)]="division.name" required maxlength="150" [disabled]="busy()">
         </label>
         <div class="entry-actions"><button class="primary" type="submit" [disabled]="form.invalid || entryBlocked() || !division.code.trim() || !division.name.trim()">Save division</button></div>
-      </form> }
-    }
-    @case ('users') {
-      @if(can('manageUsers')) { <form class="report-inline-fields" #form="ngForm" (ngSubmit)="addUser(form)">
-        <label class="report-field"><span>Employee ID</span>
-          <input name="employeeId" [readonly]="!!editingUser()" [(ngModel)]="user.employeeId" (ngModelChange)="clearDuplicate('employeeId')" required maxlength="40"
-            [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'employeeId' || null" [attr.aria-describedby]="duplicate()?.field === 'employeeId' ? 'admin-duplicate' : null">
-        </label>
-        <label class="report-field"><span>Display name</span>
-          <input name="displayName" [(ngModel)]="user.displayName" required maxlength="150" [disabled]="busy()">
-        </label>
-        <label class="report-field"><span>Email</span>
-          <input name="email" type="email" [(ngModel)]="user.email" (ngModelChange)="clearDuplicate('email')" required email maxlength="254" autocomplete="off"
-            [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'email' || null" [attr.aria-describedby]="duplicate()?.field === 'email' ? 'admin-duplicate' : null">
-        </label>
-        <label class="report-field"><span>Mobile number</span>
-          <input name="mobileNumber" type="tel" [(ngModel)]="user.mobileNumber" maxlength="30" [disabled]="busy()">
-        </label>
-        <label class="report-field"><span>Division</span>
-          <select name="divisionId" [(ngModel)]="user.divisionId" required [disabled]="busy() || divisions().loading">
-            <option value="">Choose division</option>
-            @for (division of activeDivisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }
-          </select>
-        </label>
-        @if(!editingUser()){<label class="report-field"><span>Temporary password</span>
-          <input name="password" type="password" [(ngModel)]="user.password" required minlength="12" maxlength="128" autocomplete="new-password" [disabled]="busy()">
-        </label> }
-        <div class="entry-actions"><button class="primary" type="submit" [disabled]="form.invalid || entryBlocked() || !user.employeeId.trim() || !user.displayName.trim()">{{editingUser()?'Update user':'Save user'}}</button>@if(editingUser()){<button type="button" (click)="cancelEdit()">Cancel</button>}</div>
       </form> }
     }
     @case ('recipients') {
@@ -97,6 +70,7 @@
   }
   @if (duplicate(); as issue) { <p class="field-error" id="admin-duplicate">{{ issue.text }}</p> }
 </section>
+}
 
 <section class="tracker-panel admin-grid" [class.users-screen]="active() === 'users'" aria-labelledby="admin-grid-title">
   <div class="panel-heading">
@@ -105,10 +79,46 @@
         <span>{{ recipient.name }}</span>
       }
     </div>
-    <label class="grid-search"><span class="sr-only">Search records</span>
-      <input type="search" placeholder="Search records" [ngModel]="query()" (ngModelChange)="query.set($event)">
-    </label>
+    @if (active() === 'users') {
+      @if (can('manageUsers')) {
+        <button class="primary" type="button" (click)="openUser()" [disabled]="entryBlocked()">Add user</button>
+      }
+    } @else {
+      <label class="grid-search"><span class="sr-only">Search records</span>
+        <input type="search" placeholder="Search records" [ngModel]="query()" (ngModelChange)="query.set($event)">
+      </label>
+    }
   </div>
+  @if (active() === 'users') {
+    @if (loadError()) {
+      <div class="error-banner user-load-error" role="alert">{{ loadError() }} <button type="button" (click)="retry()">Retry</button></div>
+    }
+    <div class="user-filters" role="group" aria-label="User filters">
+      <label class="report-field"><span>Search users</span>
+        <input type="search" placeholder="Name, employee ID or contact" [ngModel]="query()" (ngModelChange)="query.set($event)">
+      </label>
+      <label class="report-field"><span>Division</span>
+        <select [ngModel]="userDivision()" (ngModelChange)="userDivision.set($event)">
+          <option value="">All divisions</option>
+          @for (division of filterDivisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }
+        </select>
+      </label>
+      <label class="report-field"><span>Status</span>
+        <select [ngModel]="userStatus()" (ngModelChange)="userStatus.set($event)">
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </label>
+      <label class="report-field"><span>Role</span>
+        <select [ngModel]="userRole()" (ngModelChange)="userRole.set($event)">
+          <option value="">All roles</option>
+          @for (role of userRoles(); track role) { <option [value]="role">{{ role }}</option> }
+        </select>
+      </label>
+      <button class="secondary" type="button" (click)="clearUserFilters()" [disabled]="!userFiltersApplied()">Clear filters</button>
+    </div>
+  }
   <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="screen().list">
     <table [class.user-table]="active() === 'users'" aria-labelledby="admin-grid-title">
       <thead><tr>@for (column of screen().columns; track column) { <th scope="col">{{ column }}</th> }</tr></thead>
@@ -124,10 +134,14 @@
               <tr><td>{{ row.employeeId }}</td><td><strong>{{ row.displayName }}</strong></td>
                 <td>{{ row.email }} @if (row.mobileNumber) { <span>{{ row.mobileNumber }}</span> }</td>
                 <td>{{ divisionName(row.divisionId) }}</td>
+                <td>
+                  @for (role of row.roles; track role) { <span>{{ role }}</span> }
+                  @empty { No roles assigned }
+                </td>
                 <td><span class="status" [class.sent]="row.isActive">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
                 <td><div class="row-actions">
                   @if(can('manageUsers')) {
-                  <button type="button" class="link-button" (click)="editUser(row)">Edit user</button>
+                  <button type="button" class="link-button" (click)="openUser(row)" [disabled]="entryBlocked()">Edit user</button>
                   <button type="button" class="link-button" [disabled]="busy()" (click)="toggleUser(row)"
                     [attr.aria-label]="(row.isActive ? 'Deactivate ' : 'Activate ') + row.displayName">{{ row.isActive ? 'Deactivate' : 'Activate' }}</button>
                   <button type="button" class="link-button" [disabled]="busy()" (click)="resetPassword(row)"
@@ -150,6 +164,7 @@
             @if (currentDirectory().loading) { Loading records… }
             @else if (loadError()) { Records could not be loaded. }
             @else if (active() === 'departments' && !selectedRecipient()) { Choose a recipient to view its departments. }
+            @else if (active() === 'users' && userFiltersApplied()) { No users match these filters. }
             @else if (query().trim()) { No records match your search. }
             @else { No records saved. }
           </td></tr>
@@ -159,6 +174,54 @@
   </div>
 </section>
 
+}
+
+@if (active() === 'users' && can('manageUsers')) {
+  <dialog #userDialog class="modal users-screen user-dialog" aria-labelledby="user-dialog-title" (cancel)="cancelUser($event)">
+    <header class="modal-header">
+      <h2 id="user-dialog-title">{{ editingUser() ? 'Edit user' : 'Add user' }}</h2>
+      <button type="button" class="icon-button" aria-label="Close dialog" (click)="cancelUser()" [disabled]="busy()">×</button>
+    </header>
+    <form class="setup-card user-form" #userForm="ngForm" (ngSubmit)="addUser(userForm)" [attr.aria-busy]="busy()">
+      <div class="user-form-fields">
+        <label class="report-field"><span>Employee ID</span>
+          <input name="employeeId" [readonly]="!!editingUser()" [(ngModel)]="user.employeeId" (ngModelChange)="clearDuplicate('employeeId')" required maxlength="40"
+            [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'employeeId' || null" [attr.aria-describedby]="duplicate()?.field === 'employeeId' ? 'user-duplicate' : null">
+        </label>
+        <label class="report-field"><span>Display name</span>
+          <input name="displayName" [(ngModel)]="user.displayName" required maxlength="150" [disabled]="busy()">
+        </label>
+        <label class="report-field"><span>Email</span>
+          <input name="email" type="email" [(ngModel)]="user.email" (ngModelChange)="clearDuplicate('email')" required email maxlength="254" autocomplete="off"
+            [disabled]="busy()" [attr.aria-invalid]="duplicate()?.field === 'email' || null" [attr.aria-describedby]="duplicate()?.field === 'email' ? 'user-duplicate' : null">
+        </label>
+        <label class="report-field"><span>Mobile number <small>(optional)</small></span>
+          <input name="mobileNumber" type="tel" [(ngModel)]="user.mobileNumber" maxlength="30" [disabled]="busy()">
+        </label>
+        <label class="report-field"><span>Division</span>
+          <select name="divisionId" [(ngModel)]="user.divisionId" required [disabled]="busy() || divisions().loading">
+            <option value="">Choose division</option>
+            @for (division of activeDivisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }
+          </select>
+        </label>
+        @if (!editingUser()) {
+          <label class="report-field"><span>Temporary password</span>
+            <input name="password" type="password" [(ngModel)]="user.password" required minlength="12" maxlength="128"
+              autocomplete="new-password" aria-describedby="user-password-hint" [disabled]="busy()">
+            <small id="user-password-hint">Use at least 12 characters.</small>
+          </label>
+        }
+        @if (duplicate(); as issue) { <p class="field-error" id="user-duplicate" role="alert">{{ issue.text }}</p> }
+        @if (userSaveError()) { <p class="error-banner user-form-error" role="alert">{{ userSaveError() }}</p> }
+      </div>
+      <div class="entry-actions">
+        <button class="secondary" type="button" (click)="cancelUser()" [disabled]="busy()">Cancel</button>
+        <button class="primary" type="submit" [disabled]="userForm.invalid || entryBlocked() || !user.employeeId.trim() || !user.displayName.trim()">
+          {{ busy() ? 'Saving…' : editingUser() ? 'Update user' : 'Save user' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
 }
 
 @if (toast(); as message) {

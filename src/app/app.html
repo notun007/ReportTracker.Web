@@ -49,10 +49,8 @@
               <label>Report
                 <select [ngModel]="reportFilter()" (ngModelChange)="setReportFilter($event)">
                   <option>All reports</option>
-                  @if (incoming) {
-                    @for (report of incomingReports(); track report.id) { <option [value]="report.id">{{ report.label }}</option> }
-                  } @else {
-                    @for (report of reports(); track report) { <option>{{ report }}</option> }
+                  @for (report of incoming ? incomingReports() : reports(); track report.id) {
+                    <option [value]="report.id">{{ report.name }}{{ report.code ? ' - ' + report.code : '' }}</option>
                   }
                 </select>
               </label>

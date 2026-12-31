@@ -1,30 +1,118 @@
-<section class="access-panel">
+<section class="access-panel" [class.role-configuration]="mode() === 'roles'">
   <header [class.roles-toolbar]="mode() === 'roles'">
     @if (mode() === 'permissions') {
       <div><h2>Permissions</h2><p>Manage access using stable role codes and explicit permissions.</p></div>
+    } @else {
+      <div class="role-filters" role="group" aria-label="Role filters">
+        <label>Search roles
+          <input type="search" placeholder="Name, code or description" [ngModel]="roleSearch()" (ngModelChange)="roleSearch.set($event)">
+        </label>
+        <label>Status
+          <select [ngModel]="roleStatus()" (ngModelChange)="roleStatus.set($event)">
+            <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+          </select>
+        </label>
+        @if (roleSearch() || roleStatus()) {
+          <button type="button" (click)="clearRoleFilters()">Clear filters</button>
+        }
+      </div>
     }
     <div class="actions">
-      <button type="button" (click)="load()" [disabled]="busy()">Refresh</button>
+      <button type="button" (click)="load()" [disabled]="busy() || editing()">Refresh</button>
       @if (mode() === 'roles' && canEdit()) {
-        <button type="button" class="primary" (click)="edit(null)">Create role</button>
+        <button type="button" class="primary" (click)="edit(null)" [disabled]="busy() || editing() || !catalog()">Create role</button>
       }
     </div>
   </header>
-  @if(error()){<div class="error-banner" role="alert">{{error()}} <button (click)="load()">Reload</button></div>}
-  @if(busy()){<p role="status">Loading…</p>}
-  @if(catalog();as c){
-    @if(mode()==='roles'){
-      @if(editing()){
-        <form #f="ngForm" (ngSubmit)="saveRole()">
-          <div class="fields"><label>Role code<input name="code" [(ngModel)]="form.code" required pattern="[A-Za-z][A-Za-z0-9_]{2,63}" maxlength="64" [disabled]="!!selected()||busy()"></label><label>Role name<input name="name" [(ngModel)]="form.name" required maxlength="100"></label><label>Description<input name="description" [(ngModel)]="form.description" maxlength="500"></label><label class="check"><input type="checkbox" name="active" [(ngModel)]="form.isActive" [disabled]="selected()?.isSystem||false">Active</label></div>
-          @for(group of groups();track group){<fieldset><legend>{{group}}</legend><div class="permissions">@for(p of permissions(group);track p.code){<label class="permission"><input type="checkbox" [ngModel]="form.permissions.includes(p.code)" (ngModelChange)="toggle(p.code,$event)" [name]="p.code"><span><strong>{{p.name}}</strong><small>{{p.code}}{{p.globalOnly ? ' · Global scope' : ''}}</small><small>{{p.description}}</small></span></label>}</div></fieldset>}
-          <div class="actions"><button class="primary" type="submit" [disabled]="f.invalid||busy()||!form.name.trim()">Save role</button><button type="button" (click)="editing.set(false)" [disabled]="busy()">Cancel</button></div>
+  @if (error() && !editing()) {
+    <div class="error-banner" role="alert">{{ error() }} <button type="button" (click)="load()">Reload</button></div>
+  }
+  @if (busy() && !editing()) { <p role="status">Loading roles and permissions…</p> }
+  @if (catalog(); as c) {
+    @if (mode() === 'roles') {
+      @if (editing()) {
+        <form class="role-editor" #f="ngForm" (ngSubmit)="saveRole()" [attr.aria-busy]="busy()" aria-labelledby="role-editor-title">
+          <h2 id="role-editor-title">{{ selected() ? 'Edit ' + selected()!.name : 'Create role' }}</h2>
+          <div class="fields">
+            <label>Role name<input name="name" [(ngModel)]="form.name" required maxlength="100" [disabled]="busy()"></label>
+            <label>Role code
+              <input name="code" [(ngModel)]="form.code" required pattern="[A-Za-z][A-Za-z0-9_]{2,63}" maxlength="64"
+                [readonly]="!!selected()" [disabled]="busy()" aria-describedby="role-code-help">
+              <small id="role-code-help">{{ selected() ? 'The code is fixed after creation.' : '3–64 letters, numbers or underscores. Start with a letter.' }}</small>
+            </label>
+            <label class="role-description">Description
+              <textarea name="description" [(ngModel)]="form.description" rows="2" maxlength="500" [disabled]="busy()"></textarea>
+            </label>
+          </div>
+          @if (selected(); as role) {
+            <label class="check"><input type="checkbox" name="active" [(ngModel)]="form.isActive" [disabled]="role.isSystem || busy()">Active</label>
+            @if (role.isSystem) { <small>Core roles stay active.</small> }
+          }
+          <div class="permission-toolbar">
+            <div><h3>Permissions</h3><p role="status">{{ form.permissions.length }} selected</p></div>
+            <label>Find a permission
+              <input type="search" [ngModel]="permissionSearch()" (ngModelChange)="permissionSearch.set($event)" name="permissionSearch">
+            </label>
+          </div>
+          @for (group of permissionGroups(); track group.name) {
+            <fieldset [disabled]="busy()">
+              <legend>{{ group.name }} <span>{{ selectedCount(group.all) }} of {{ group.all.length }} selected</span></legend>
+              <div class="permissions">
+                @for (permission of group.visible; track permission.code) {
+                  <label class="permission" [class.permission-selected]="form.permissions.includes(permission.code)">
+                    <input type="checkbox" [ngModel]="form.permissions.includes(permission.code)" (ngModelChange)="toggle(permission.code, $event)" [name]="permission.code">
+                    <span><strong>{{ permission.name }}</strong>
+                      <small><code>{{ permission.code }}</code>{{ permission.globalOnly ? ' · Global scope' : '' }}</small>
+                      <small>{{ permission.description }}</small>
+                    </span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          } @empty { <p>No permissions match your search.</p> }
+          @if (error()) { <div class="error-banner" role="alert">{{ error() }}</div> }
+          <div class="actions editor-actions">
+            <button type="button" (click)="cancelEdit()" [disabled]="busy()">Cancel</button>
+            <button class="primary" type="submit" [disabled]="f.invalid || busy() || !form.name.trim()">{{ busy() ? 'Saving…' : 'Save role' }}</button>
+          </div>
         </form>
       }
-      <div class="table-wrap"><table><thead><tr><th>Code</th><th>Role</th><th>Permissions</th><th>Status</th><th></th></tr></thead><tbody>@for(r of c.roles;track r.id){<tr><td><code>{{r.code}}</code></td><td><strong>{{r.name}}</strong><small>{{r.description}}</small></td><td>{{r.permissions.length}}</td><td>{{r.isActive?'Active':'Inactive'}}{{r.isSystem?' · Core':''}}</td><td>@if(canEdit()){<button (click)="edit(r)" [disabled]="busy()">Edit</button>}</td></tr>}</tbody></table></div>
-    } @else if(mode()==='permissions'){
-      @for(group of groups();track group){<h3>{{group}}</h3><div class="table-wrap"><table><thead><tr><th>Permission</th><th>Purpose</th><th>Granted by</th></tr></thead><tbody>@for(p of permissions(group);track p.code){<tr><td><strong>{{p.name}}</strong><small>{{p.code}}{{p.globalOnly?' · Global only':''}}</small></td><td>{{p.description}}</td><td>{{granting(p.code)}}</td></tr>}</tbody></table></div>}
+      <p class="role-results" role="status">{{ visibleRoles().length }} of {{ c.roles.length }} roles</p>
+      <div class="table-wrap role-table" tabindex="0" role="region" aria-label="Configured roles">
+        <table><thead><tr>
+          <th scope="col">Role</th><th scope="col">Code</th><th scope="col">Permissions</th><th scope="col">Status</th>
+          @if (canEdit()) { <th scope="col">Actions</th> }
+        </tr></thead><tbody>
+          @for (role of visibleRoles(); track role.id) {
+            <tr [class.role-being-edited]="editing() && selected()?.id === role.id">
+              <td><strong class="role-name">{{ role.name }}</strong>
+                @if (role.description) { <small class="role-summary">{{ role.description }}</small> }
+              </td>
+              <td><code>{{ role.code }}</code></td>
+              <td><strong class="permission-count">{{ role.permissions.length }}</strong></td>
+              <td>
+                <span class="role-state" [class.active-role]="role.isActive">{{ role.isActive ? 'Active' : 'Inactive' }}</span>
+              </td>
+              @if (canEdit()) {
+                <td><button type="button" (click)="edit(role)" [disabled]="busy() || editing()" [attr.aria-label]="'Edit ' + role.name">Edit</button></td>
+              }
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="canEdit() ? 5 : 4">{{ c.roles.length ? 'No roles match these filters.' : 'No roles configured.' }}</td></tr>
+          }
+        </tbody></table>
+      </div>
+    } @else {
+      @for (group of groups(); track group) {
+        <h3>{{ group }}</h3>
+        <div class="table-wrap"><table><thead><tr><th>Permission</th><th>Purpose</th><th>Granted by</th></tr></thead><tbody>
+          @for (p of permissions(group); track p.code) {
+            <tr><td><strong>{{ p.name }}</strong><small>{{ p.code }}{{ p.globalOnly ? ' · Global only' : '' }}</small></td>
+              <td>{{ p.description }}</td><td>{{ granting(p.code) }}</td></tr>
+          }
+        </tbody></table></div>
+      }
     }
   }
 </section>
-@if(message()){<div class="access-toast" role="status">✓ {{message()}}</div>}
+@if (message()) { <div class="access-toast" role="status">✓ {{ message() }}</div> }

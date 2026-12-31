@@ -100,7 +100,7 @@ const reportFrequencyByCode = new Map([
                 <span class="sr-only">Selected report</span>
                 <select name="workspaceReport" [ngModel]="selectedReportId()" (ngModelChange)="chooseReport($event)" [disabled]="workspaceBusy()">
                   <option value="">Choose report</option>
-                  @for (r of reports(); track r.id) { <option [value]="r.id">{{ r.code }} — {{ r.name }}</option> }
+                  @for (r of reports(); track r.id) { <option [value]="r.id">{{ r.name }} - {{ r.code }}</option> }
                 </select>
               </label>
               @if (selectedReport(); as selected) {

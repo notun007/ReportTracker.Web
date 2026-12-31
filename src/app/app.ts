@@ -74,7 +74,11 @@ export class App {
     if (item) this.navigate(item.title);
   }
   protected readonly divisions = computed(() => [...new Map((this.dashboard()?.upcoming ?? []).filter(row => row.divisionId && row.division).map(row => [row.divisionId, { id: row.divisionId, name: row.division }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
-  protected readonly reports = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.report)));
+  protected readonly reports = computed(() => {
+    const reports = new Map((this.dashboard()?.upcoming ?? []).map(row =>
+      [row.reportId || row.report, { id: row.reportId || row.report, name: row.report, code: row.reportCode }]));
+    return [...reports.values()].sort((a, b) => a.name.localeCompare(b.name));
+  });
   protected readonly owners = computed(() => this.unique((this.dashboard()?.upcoming ?? []).map(row => row.owner.split('·')[0].trim())));
   protected readonly incomingView = computed(() => ['Incoming Components','Incoming Readiness'].includes(this.view()));
   protected readonly splitComponentColumns = computed(() =>
@@ -87,8 +91,9 @@ export class App {
   });
   protected readonly incomingReports = computed(() => {
     const reports = new Map(this.incomingRows().map(row =>
-      [row.reportId, { id: row.reportId, label: row.reportCode ? row.reportCode + ' — ' + row.report : row.report }]));
-    return [...reports.values()].sort((a, b) => a.label.localeCompare(b.label));
+      [row.reportId, { id: row.reportId, name: row.report, code: row.reportCode }]));
+    return [...reports.values()].sort((a, b) =>
+      (a.code ? a.code + ' — ' + a.name : a.name).localeCompare(b.code ? b.code + ' — ' + b.name : b.name));
   });
   protected readonly incomingPeriods = computed(() => {
     const reportId = this.reportFilter();
@@ -113,7 +118,7 @@ export class App {
       (filter === 'All' || (filter === 'My Pending' && row.isAssignedToMe && row.sendingStatus !== 'Sent') || row.timeliness === filter || row.type === filter || row.sendingStatus === filter ||
         (filter === 'Evidence Pending' && ['Missing', 'Provided', 'Rejected'].includes(row.evidenceStatus))) &&
       (this.divisionFilter() === 'All divisions' || row.divisionId === this.divisionFilter()) &&
-      (report === 'All reports' || (incoming ? row.reportId : row.report) === report) &&
+      (report === 'All reports' || (incoming ? row.reportId : row.reportId || row.report) === report) &&
       (!incoming || !period || row.cycleId === period) &&
       (this.ownerFilter() === 'All owners' || row.owner.startsWith(this.ownerFilter())) &&
       (deadline === 'All dates' || (incoming ? incomingDeadlineBucket(row.dueAtUtc, today) : row.timeliness) === deadline) &&

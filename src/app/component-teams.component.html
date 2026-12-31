@@ -18,7 +18,7 @@
         [disabled]="saving() || reloadRequired()"
       >
         @for (report of reports(); track report.id) {
-          <option [value]="report.id">{{ report.code }} — {{ report.name }}</option>
+          <option [value]="report.id">{{ report.name }} - {{ report.code }}</option>
         }
       </select></label
     >

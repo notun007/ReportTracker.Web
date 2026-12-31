@@ -2,7 +2,7 @@ import { RoleAssignmentsComponent } from './role-assignments.component';
 import { AdministrationScreen as Screen } from './sidebar-menu';
 import { AccessManagementComponent } from './access-management.component';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnChanges, OnInit, WritableSignal, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnChanges, OnInit, WritableSignal, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -35,14 +35,39 @@ export class AdministrationComponent implements OnInit, OnChanges {
   protected readonly session = inject(SessionService);
   protected readonly roleView = signal<'roles'|'permissions'>('roles');
   protected readonly editingUser = signal<UserItem|null>(null);
-  protected editUser(row:UserItem){this.editingUser.set(row);this.user={...emptyUser(),...row,mobileNumber:row.mobileNumber??'',password:''};}
-  protected cancelEdit(){this.editingUser.set(null);this.user=emptyUser();}
+  private readonly userDialog = viewChild<ElementRef<HTMLDialogElement>>('userDialog');
+  private readonly userForm = viewChild<NgForm>('userForm');
+  protected readonly userSaveError = signal('');
+  protected openUser(row: UserItem | null = null) {
+    if (!this.can('manageUsers') || this.entryBlocked()) return;
+    const dialog = this.userDialog()?.nativeElement;
+    if (!dialog || dialog.open) return;
+    this.duplicate.set(null);
+    this.userSaveError.set('');
+    this.editingUser.set(row);
+    this.user = row ? { ...emptyUser(), ...row, mobileNumber: row.mobileNumber ?? '', password: '' } : emptyUser();
+    this.userForm()?.resetForm(this.user);
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>(row ? '[name="displayName"]' : '[name="employeeId"]')?.focus();
+  }
+  protected cancelUser(event?: Event) {
+    event?.preventDefault();
+    if (!this.busy()) this.closeUser();
+  }
+  private closeUser() {
+    this.userDialog()?.nativeElement.close();
+    this.editingUser.set(null);
+    this.user = emptyUser();
+    this.userForm()?.resetForm(this.user);
+    this.duplicate.set(null);
+    this.userSaveError.set('');
+  }
   protected can(capability: string) { return this.session.can(capability); }
   private readonly destroyRef = inject(DestroyRef);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   private readonly allScreens = [
-    { id: 'users', title: 'Users', list: 'Users', columns: ['Employee ID', 'Name', 'Contact', 'Division', 'Status', 'Actions'] },
+    { id: 'users', title: 'Users', list: 'Users', columns: ['Employee ID', 'Name', 'Contact', 'Division', 'Assigned roles', 'Status', 'Actions'] },
     { id: 'access', title: 'Role Assignments', list: 'Role assignments', columns: [] },
     { id: 'roles', title: 'Roles', list: 'Roles', columns: [] },
     { id: 'divisions', title: 'Add division', list: 'Divisions', columns: ['Code', 'Division name', 'Status'] },
@@ -68,6 +93,10 @@ export class AdministrationComponent implements OnInit, OnChanges {
   protected readonly recipientId = signal('');
   protected readonly selectedRecipient = computed(() => this.recipients().rows.find(row => row.id === this.recipientId()));
   protected readonly query = signal('');
+  protected readonly userDivision = signal('');
+  protected readonly userStatus = signal('');
+  protected readonly userRole = signal('');
+  protected readonly userFiltersApplied = computed(() => !!(this.query().trim() || this.userDivision() || this.userStatus() || this.userRole()));
   protected readonly busy = signal(false);
   protected readonly toast = signal<{ text: string; error: boolean } | null>(null);
   protected readonly duplicate = signal<{ field: DuplicateField; text: string } | null>(null);
@@ -79,7 +108,14 @@ export class AdministrationComponent implements OnInit, OnChanges {
   protected readonly activeDivisions = computed(() => this.divisions().rows.filter(row => row.isActive));
   protected readonly filteredDivisions = computed(() => this.divisions().rows.filter(row => this.matches(row.code, row.name)));
   private readonly divisionNames = computed(() => new Map(this.divisions().rows.map(division => [division.id, division.name])));
+  protected readonly userRoles = computed(() =>
+    [...new Set(this.users().rows.flatMap(row => row.roles))].sort((a, b) => a.localeCompare(b)));
+  protected readonly filterDivisions = computed(() =>
+    [...this.divisions().rows].sort((a, b) => a.name.localeCompare(b.name)));
   protected readonly filteredUsers = computed(() => this.users().rows
+    .filter(row => (!this.userDivision() || row.divisionId === this.userDivision()) &&
+      (!this.userStatus() || row.isActive === (this.userStatus() === 'active')) &&
+      (!this.userRole() || row.roles.includes(this.userRole())))
     .filter(row => this.matches(row.displayName, row.employeeId, row.email, row.mobileNumber ?? '', this.divisionName(row.divisionId), ...row.roles))
     .sort((left, right) => this.divisionName(left.divisionId).localeCompare(this.divisionName(right.divisionId)) ||
       left.displayName.localeCompare(right.displayName) || left.employeeId.localeCompare(right.employeeId)));
@@ -129,11 +165,19 @@ export class AdministrationComponent implements OnInit, OnChanges {
 
   protected navigate(screen: Screen) {
     if (screen === this.active() || this.busy()) return;
-    this.active.set(screen); this.cancelEdit(); this.roleView.set('roles');
+    this.closeUser();
+    this.active.set(screen); this.roleView.set('roles');
     this.screenChanged.emit(screen);
-    this.query.set('');
+    this.clearUserFilters();
     this.duplicate.set(null);
     this.user.password = '';
+  }
+
+  protected clearUserFilters() {
+    this.query.set('');
+    this.userDivision.set('');
+    this.userStatus.set('');
+    this.userRole.set('');
   }
 
   protected retryAccessDirectory() {
@@ -181,24 +225,27 @@ export class AdministrationComponent implements OnInit, OnChanges {
     const employeeId = this.user.employeeId.trim();
     const email = normalize(this.user.email);
     const displayName = this.user.displayName.trim();
-    if (form.invalid || this.entryBlocked() || !employeeId || !email || !displayName) return;
-    const editing=this.editingUser();
-    if(editing){this.save(this.api.updateUser(editing.id,{displayName,email,mobileNumber:this.user.mobileNumber.trim()||null,divisionId:this.user.divisionId,rowVersion:editing.rowVersion}),'User updated.',()=>{this.cancelEdit();form.resetForm(this.user);this.loadUsers();});return;}
-    if (this.users().rows.some(row => normalize(row.employeeId) === normalize(employeeId))) {
+    if (!this.can('manageUsers') || form.invalid || this.entryBlocked() || !employeeId || !email || !displayName) return;
+    this.userSaveError.set('');
+    const editing = this.editingUser();
+    if (!editing && this.users().rows.some(row => normalize(row.employeeId) === normalize(employeeId))) {
       this.showDuplicate('employeeId', 'An account with this employee ID already exists.');
       return;
     }
-    if (this.users().rows.some(row => normalize(row.email) === email)) {
+    if (this.users().rows.some(row => row.id !== editing?.id && normalize(row.email) === email)) {
       this.showDuplicate('email', 'An account with this email address already exists.');
       return;
     }
-    this.save(this.api.createUser({ ...this.user, roleAssignments:[], employeeId, email, displayName, mobileNumber: this.user.mobileNumber.trim() || null }),
-      'User added.', () => {
-        this.query.set('');
-        this.user = emptyUser();
-        form.resetForm(this.user);
-        this.loadUsers();
-      });
+    const details = { displayName, email, mobileNumber: this.user.mobileNumber.trim() || null, divisionId: this.user.divisionId };
+    const complete = () => { this.closeUser(); this.loadUsers(); };
+    const showError = (message: string) => this.userSaveError.set(message);
+    if (editing) {
+      this.save(this.api.updateUser(editing.id, { ...details, rowVersion: editing.rowVersion }),
+        'User updated.', complete, undefined, showError);
+    } else {
+      this.save(this.api.createUser({ ...details, employeeId, password: this.user.password, roleAssignments: [] }),
+        'User added.', complete, undefined, showError);
+    }
   }
 
   protected addRecipient(form: NgForm) {
@@ -279,7 +326,8 @@ export class AdministrationComponent implements OnInit, OnChanges {
     });
   }
 
-  private save<T>(request: Observable<T>, message: string, apply: (value: T) => void, duplicateField?: DuplicateField) {
+  private save<T>(request: Observable<T>, message: string, apply: (value: T) => void, duplicateField?: DuplicateField,
+    showError?: (message: string) => void) {
     this.busy.set(true);
     this.duplicate.set(null);
     this.dismissToast();
@@ -295,6 +343,7 @@ export class AdministrationComponent implements OnInit, OnChanges {
           ? error.error?.field ?? duplicateField
           : undefined;
         if (field) this.showDuplicate(field, apiError(error));
+        else if (showError) showError(apiError(error));
         else this.notify(apiError(error), true);
       }
     });

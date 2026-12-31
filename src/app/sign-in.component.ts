@@ -5,6 +5,8 @@ import { SessionService, apiError } from './dashboard.service';
 @Component({
   selector: 'app-sign-in', imports: [FormsModule],
   styles: [`
+    .credential-label { font-size:16px; }
+    input:is([name="email"], [name="password"]) { font-size:18px; }
     .password-field { position:relative; margin-top:-8px; }
     .password-field input { width:100%; padding-right:48px; }
     .password-toggle { position:absolute; right:3px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:38px; padding:8px; border:0; border-radius:4px; background:transparent; color:var(--muted); }
@@ -25,8 +27,8 @@ import { SessionService, apiError } from './dashboard.service';
           <label>Employee ID<input name="employeeId" [(ngModel)]="fields.employeeId" required maxlength="40"></label>
           <label>Your name<input name="displayName" [(ngModel)]="fields.displayName" required maxlength="150" autocomplete="name"></label>
         }
-        <label>Email<input type="email" name="email" [(ngModel)]="fields.email" required email maxlength="254" autocomplete="username"></label>
-        <label for="sign-in-password">Password</label>
+        <label class="credential-label">Email<input type="email" name="email" [(ngModel)]="fields.email" required email maxlength="254" autocomplete="username"></label>
+        <label class="credential-label" for="sign-in-password">Password</label>
         <div class="password-field">
           <input id="sign-in-password" [type]="passwordVisible() ? 'text' : 'password'" name="password" [(ngModel)]="fields.password" required [minlength]="session.setupRequired() ? 12 : 1" maxlength="128" [autocomplete]="session.setupRequired() ? 'new-password' : 'current-password'">
           <button class="password-toggle" type="button" (click)="passwordVisible.set(!passwordVisible())" [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="passwordVisible()" aria-controls="sign-in-password">
