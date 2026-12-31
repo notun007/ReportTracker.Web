@@ -345,7 +345,7 @@ const reportFrequencyByCode = new Map([
                       <div class="cycle-year-context"><div><strong>{{ cycle.reportingYear }} reporting year</strong><span>@if (weeklyRule(); as rule) { Choose a start date in the weekly sequence. The period ends {{ rule.daysAfterStart }} days later. } @else { Both dates must be inside this year and may not overlap an existing period. }</span></div><span class="cycle-periods">{{ manualYearCyclesSummary() }}</span></div>
                       @if (manualCycleConflict(); as conflict) { <p class="error-banner cycle-conflict" role="alert">{{ conflict }}</p> }
                     }
-                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Complete the task divisions, required component assignments, and recipients before creating this cycle.</p> }
+                    @if (cycleEditorMode()==='manual' && cycleAssignmentsMissing()) { <p class="error-banner" role="alert">Check the task divisions, recipients, and any selected officers before creating this cycle.</p> }
                     <p class="cycle-deadline-note">Deadlines are calculated from this report's calendar-day rule. You may adjust them for this cycle before saving.</p>
                     <div class="form-grid">@for (task of tasks; track $index; let i = $index) { <label class="report-field"><span>{{ task.type === 'BB' ? 'Final submission deadline (Asia/Dhaka)' : task.name + ' deadline (Asia/Dhaka)' }}</span><input type="datetime-local" [name]="'due'+i" [(ngModel)]="task.dueLocal" required></label> }</div>
                     @if (cycleEditorMode()==='detail' && !tasks.length) { <p class="cycle-notice">No tasks were saved for this cycle.</p> }
@@ -607,7 +607,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
 
   protected cycleAssignmentsMissing() {
     return this.tasks.some(task => !task.divisionId || !task.recipient.trim() ||
-      (task.primaryAssigneeId ? !this.hasOfficer(task.divisionId, task.primaryAssigneeId) : task.type === 'Internal' || !!task.alternateAssigneeId) ||
+      (task.primaryAssigneeId && !this.hasOfficer(task.divisionId, task.primaryAssigneeId)) ||
       (task.alternateAssigneeId && !this.hasOfficer(task.divisionId, task.alternateAssigneeId)) ||
       (task.type === 'Internal' && task.receiptRequired && !task.receivingDivisionId));
   }
