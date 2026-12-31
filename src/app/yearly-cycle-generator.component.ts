@@ -52,7 +52,7 @@ import { DashboardService, apiError } from './dashboard.service';
     .planner-actions { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:14px; margin:16px -22px 0; padding:13px 22px; border-top:1px solid var(--line); background:rgba(255,255,255,.97); box-shadow:0 -5px 14px rgba(15,45,75,.05); backdrop-filter:blur(5px); }
     .selection-copy { display:grid; gap:3px; }
     .selection-copy span { color:var(--muted); font-size:12px; }
-    .action-buttons { display:flex; gap:8px; }
+    .action-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-inline-start:auto; }
     .empty-plan { margin-top:18px; padding:24px; text-align:center; color:var(--muted); background:#f8fafc; border-radius:10px; }
   `],
   template: `
@@ -69,9 +69,20 @@ import { DashboardService, apiError } from './dashboard.service';
       @else if (preview(); as plan) {
         <div class="planner-toolbar">
           <div class="planner-summary" aria-live="polite"><span><strong>{{ plan.totalCycles }}</strong> expected</span><span class="summary-separator">·</span><span><strong>{{ plan.existingCycles }}</strong> existing</span><span class="summary-separator">·</span><span><strong>{{ plan.newCycles }}</strong> missing</span></div>
-          <div class="toolbar-actions"><label class="existing-toggle" title="Show existing periods"><input type="checkbox" [ngModel]="showExisting()" (ngModelChange)="showExisting.set($event)" aria-label="Show existing periods"><span>Show existing</span></label></div>
+          @if (plan.existingCycles) {
+            <div class="toolbar-actions"><label class="existing-toggle" title="Show existing periods"><input type="checkbox" [ngModel]="showExisting()" (ngModelChange)="showExisting.set($event)" aria-label="Show existing periods"><span>Show existing</span></label></div>
+          }
         </div>
-        @if (visibleItems().length) {
+        @if (!plan.totalCycles) {
+          <div class="empty-plan">
+            <strong>No reporting cycles are scheduled to start in {{ plan.year }}.</strong>
+            @if (firstPeriodStart(); as firstStart) {
+              @if (firstStart > plan.year + '-12-31') { <p>The first period starts on {{ formatDate(firstStart) }}.</p> }
+            } @else if (plan.items.at(0)?.reason; as reason) {
+              <p>{{ reason }}</p>
+            }
+          </div>
+        } @else if (visibleItems().length) {
           <div class="period-table-wrap">
             <table class="period-table" aria-label="Reporting periods">
               <thead><tr><th class="select-col"><input type="checkbox" [checked]="allNewSelected()" [indeterminate]="someNewSelected()" [disabled]="busy() || !plan.newCycles" (change)="toggleAllMissing($any($event.target).checked)" aria-label="Select all missing periods"></th><th class="period-col">Reporting period</th><th class="key-col">Period key</th><th class="date-col">Period start</th><th class="date-col">Period end</th><th class="component-deadline-col">Component submission</th><th class="date-col">Final report submission</th><th class="status-col">Status</th></tr></thead>
@@ -101,7 +112,20 @@ import { DashboardService, apiError } from './dashboard.service';
             </table>
           </div>
         } @else { <p class="empty-plan">All expected periods already exist. Enable “Show existing periods” to review them.</p> }
-        <div class="planner-actions"><div class="selection-copy"><strong>{{ selectedCount() ? selectedCount() + ' missing periods selected' : (plan.newCycles ? 'No missing periods selected' : 'All reporting cycles for ' + year() + ' already exist') }}</strong><span>{{ plan.newCycles ? 'Configured calendar-day report and component deadlines will be applied.' : 'Choose another year or return to reporting cycles.' }}</span></div><div class="action-buttons"><button class="secondary" type="button" (click)="cancelled.emit()">Back to cycles</button>@if (plan.newCycles) { <button class="primary" type="button" (click)="generate()" [disabled]="busy() || !selectedCount()">{{ generating() ? 'Creating cycles…' : 'Create ' + selectedCount() + ' cycles' }}</button> }</div></div>
+        <div class="planner-actions">
+          @if (plan.totalCycles) {
+            <div class="selection-copy"><strong>{{ selectedCount() ? selectedCount() + ' missing periods selected' : (plan.newCycles ? 'No missing periods selected' : 'All reporting cycles for ' + plan.year + ' already exist') }}</strong><span>{{ plan.newCycles ? 'Configured calendar-day report and component deadlines will be applied.' : 'Choose another year or return to reporting cycles.' }}</span></div>
+          }
+          <div class="action-buttons">
+            <button class="secondary" type="button" (click)="cancelled.emit()">Back to cycles</button>
+            @if (nextReportingYear(); as nextYear) {
+              <button class="primary" type="button" (click)="changeYear(nextYear)">View {{ nextYear }} cycles</button>
+            }
+            @if (plan.newCycles) {
+              <button class="primary" type="button" (click)="generate()" [disabled]="busy() || !selectedCount()">{{ generating() ? 'Creating cycles…' : 'Create ' + selectedCount() + ' cycles' }}</button>
+            }
+          </div>
+        </div>
       }
     </section>
   `
@@ -110,19 +134,33 @@ export class YearlyCycleGeneratorComponent implements OnInit {
   private readonly api = inject(DashboardService); private readonly destroyRef = inject(DestroyRef);
   readonly reportId = input.required<string>(); readonly reportCode = input.required<string>();
   readonly reportName = input.required<string>(); readonly frequency = input.required<string>(); readonly componentLeadDays = input(0);
+  readonly weeklyRule = input<{ firstStart: string; ruleName: string } | null>(null);
   readonly cancelled = output<void>(); readonly completed = output<number>();
-  private readonly currentYear = new Date().getFullYear();
+  private readonly currentYear = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date()));
   protected readonly yearOptions = Array.from({length: 7}, (_, index) => this.currentYear - 2 + index);
   protected readonly year = signal(this.currentYear); protected readonly showExisting = signal(true);
   protected readonly preview = signal<YearlyCyclePreview | null>(null); protected readonly selectedKeys = signal(new Set<string>());
   protected readonly loading = signal(false); protected readonly generating = signal(false);
   protected readonly error = signal(''); protected readonly message = signal('');
+  protected readonly firstPeriodStart = computed(() => {
+    const schedule = this.preview()?.schedule;
+    if (!schedule || schedule.firstPeriodStart !== undefined) return schedule?.firstPeriodStart ?? null;
+    const rule = this.weeklyRule();
+    return rule && schedule.frequency === this.frequency() && schedule.cycleRuleName === rule.ruleName
+      ? rule.firstStart : null;
+  });
+  protected readonly nextReportingYear = computed(() => {
+    const plan = this.preview();
+    if (!plan || plan.totalCycles) return null;
+    const firstYear = Number(this.firstPeriodStart()?.slice(0, 4));
+    return firstYear > plan.year && this.yearOptions.includes(firstYear) ? firstYear : null;
+  });
   protected readonly visibleItems = computed(() => (this.preview()?.items ?? []).filter(row => this.showExisting() || row.status !== 'Existing'));
   protected readonly newItems = computed(() => (this.preview()?.items ?? []).filter(row => row.status === 'New'));
   protected readonly selectedCount = computed(() => this.selectedKeys().size);
   protected readonly allNewSelected = computed(() => !!this.newItems().length && this.newItems().every(row => this.selectedKeys().has(row.periodKey)));
   protected readonly someNewSelected = computed(() => !this.allNewSelected() && this.newItems().some(row => this.selectedKeys().has(row.periodKey)));
-  ngOnInit() { this.previewCycles(); }
+  ngOnInit() { this.previewCycles(true); }
   protected busy() { return this.loading() || this.generating(); }
   protected changeYear(value:number) { this.year.set(Number(value)); this.previewCycles(); }
   protected toggle(key:string) { const next = new Set(this.selectedKeys()); next.has(key) ? next.delete(key) : next.add(key); this.selectedKeys.set(next); }
@@ -145,11 +183,20 @@ export class YearlyCycleGeneratorComponent implements OnInit {
     deadline.setUTCDate(deadline.getUTCDate() - Math.max(0, Number(this.componentLeadDays()) || 0));
     return deadline.toISOString().slice(0, 10);
   }
-  private previewCycles() {
+  private previewCycles(initialLoad = false) {
     this.preview.set(null);
     this.loading.set(true); this.error.set(''); this.message.set('');
     this.api.previewYearlyCycles(this.year(), this.reportId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => { this.preview.set(data); this.selectedKeys.set(new Set(data.items.filter(row => row.status === 'New').map(row => row.periodKey))); this.loading.set(false); },
+      next: data => {
+        this.preview.set(data);
+        const nextYear = initialLoad ? this.nextReportingYear() : null;
+        if (nextYear !== null) {
+          this.changeYear(nextYear);
+          return;
+        }
+        this.selectedKeys.set(new Set(data.items.filter(row => row.status === 'New').map(row => row.periodKey)));
+        this.loading.set(false);
+      },
       error: error => { this.loading.set(false); this.error.set(apiError(error)); }
     });
   }

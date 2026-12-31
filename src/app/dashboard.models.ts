@@ -103,7 +103,7 @@ export interface DivisionPerformance { division:string; total:number; sentOnTime
 export interface ManagementAnalytics { total:number; submitted:number; overdue:number; reportsAtRisk:number; pendingExtensions:number; failedNotifications:number; onTimeRate:number; divisions:DivisionPerformance[]; }
 export interface ComponentDeadlinePlanItem { componentId:string; componentName:string; deadline:string; }
 export interface YearlyCyclePlanItem { reportId:string; reportCode:string; reportName:string; frequency:string; periodKey:string; periodLabel:string; periodStart:string; periodEnd:string; finalDeadline:string|null; defaultComponentDeadline:string|null; componentDeadlines:ComponentDeadlinePlanItem[]; status:'New'|'Existing'|'Skipped'; reason:string|null; }
-export interface YearlyCyclePreview { year:number; reportsEvaluated:number; totalCycles:number; newCycles:number; existingCycles:number; skippedCycles:number; items:YearlyCyclePlanItem[]; schedule:{ frequency:string; cycleRuleName:string|null } | null; }
+export interface YearlyCyclePreview { year:number; reportsEvaluated:number; totalCycles:number; newCycles:number; existingCycles:number; skippedCycles:number; items:YearlyCyclePlanItem[]; schedule:{ frequency:string; cycleRuleName:string|null; firstPeriodStart?:string|null } | null; }
 export interface YearlyCycleGenerationResult { year:number; reportsEvaluated:number; cyclesCreated:number; existingCycles:number; skippedCycles:number; componentsCreated:number; warnings:string[]; }
 
 

@@ -313,7 +313,7 @@ const reportFrequencyByCode = new Map([
         <section class="setup-tab-panel cycle-panel" role="tabpanel" id="setup-panel-cycles" aria-labelledby="setup-tab-cycles" [hidden]="activeTab()!=='cycles'">
           @if (selectedReport(); as selected) {
             @if (cycleView() === 'generate' && canGenerateCycles()) {
-              <app-yearly-cycle-generator [reportId]="selected.id" [reportCode]="selected.code" [reportName]="selected.name" [frequency]="selected.frequency" [componentLeadDays]="selected.componentDeadlineOffsetDays ?? 0" (cancelled)="closeCycleGenerator()" (completed)="finishCycleGeneration($event)" />
+              <app-yearly-cycle-generator [reportId]="selected.id" [reportCode]="selected.code" [reportName]="selected.name" [frequency]="selected.frequency" [weeklyRule]="weeklyRule()" [componentLeadDays]="selected.componentDeadlineOffsetDays ?? 0" (cancelled)="closeCycleGenerator()" (completed)="finishCycleGeneration($event)" />
             } @else {
               <article class="setup-card setup-editor report-inline-layout">
                 @if (cycleEditorMode() === 'list') {
@@ -404,7 +404,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     if (!report?.effectiveFrom || !rule?.startWeekday || rule.daysAfterStart == null) return null;
     const date = new Date(report.effectiveFrom + 'T00:00:00Z');
     const offset = (7 + weekdays.indexOf(rule.startWeekday) - date.getUTCDay()) % 7;
-    return { firstStart: this.addCalendarDays(report.effectiveFrom, offset), daysAfterStart: rule.daysAfterStart };
+    return { firstStart: this.addCalendarDays(report.effectiveFrom, offset), daysAfterStart: rule.daysAfterStart, ruleName: rule.name };
   });
   protected readonly usesWeekdayRule = computed(() => this.weeklyRule() !== null);
   protected report = this.emptyReport();

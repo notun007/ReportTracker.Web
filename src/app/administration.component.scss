@@ -27,6 +27,35 @@ input[aria-invalid=true] { border-color:#b33a3a; }
 .admin-grid .user-table { min-width:810px; }
 .admin-grid td { overflow-wrap:anywhere; vertical-align:top; }
 .row-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+.users-screen {
+  h2 {
+    color:#000;
+    font-size:18px;
+  }
+
+  .report-field, th, td, td strong {
+    color:#000;
+    font-size:14px;
+    line-height:1.4;
+  }
+
+  input, select, option {
+    color:#000;
+    font-size:16px;
+  }
+
+  input::placeholder {
+    color:#475569;
+    opacity:1;
+  }
+
+  .entry-actions button, .row-actions button, .status {
+    font-size:13px;
+    font-weight:600;
+  }
+}
+
 .admin-toast { display:flex; align-items:center; gap:14px; max-width:calc(100% - 48px); }
 .admin-toast.error-toast { background:#952c2c; }
 .admin-toast button { border:0; background:transparent; color:inherit; font-size:19px; line-height:1; cursor:pointer; }
@@ -41,5 +70,5 @@ input[aria-invalid=true] { border-color:#b33a3a; }
 
 
 .access-directory { margin:0; min-width:0; }
-.role-menu button { flex:0 1 auto; }
+.role-menu button { flex:0 1 auto; color:#182b47; font-size:14px; }
 .role-menu button[aria-current=page] { color:#075fab; background:linear-gradient(#e3f1ff,#c2def5); box-shadow:inset 0 1px 0 #fff,0 2px 5px #173b611a; }

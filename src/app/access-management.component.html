@@ -1,5 +1,15 @@
 <section class="access-panel">
-  <header><div><h2>{{mode()==='roles' ? 'Roles' : 'Permissions'}}</h2><p>Manage access using stable role codes and explicit permissions.</p></div><div class="actions"><button type="button" (click)="load()" [disabled]="busy()">Refresh</button>@if(mode()==='roles'&&canEdit()){<button type="button" class="primary" (click)="edit(null)">Create role</button>}</div></header>
+  <header [class.roles-toolbar]="mode() === 'roles'">
+    @if (mode() === 'permissions') {
+      <div><h2>Permissions</h2><p>Manage access using stable role codes and explicit permissions.</p></div>
+    }
+    <div class="actions">
+      <button type="button" (click)="load()" [disabled]="busy()">Refresh</button>
+      @if (mode() === 'roles' && canEdit()) {
+        <button type="button" class="primary" (click)="edit(null)">Create role</button>
+      }
+    </div>
+  </header>
   @if(error()){<div class="error-banner" role="alert">{{error()}} <button (click)="load()">Reload</button></div>}
   @if(busy()){<p role="status">Loading…</p>}
   @if(catalog();as c){

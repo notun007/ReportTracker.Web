@@ -23,7 +23,7 @@
     <app-schedule-presets (notification)="notify($event.text, $event.error)" />
   </app-cycle-rule-names>
 } @else {
-<section class="setup-card entry-card report-inline-layout" aria-labelledby="admin-entry-title">
+<section class="setup-card entry-card report-inline-layout" [class.users-screen]="active() === 'users'" aria-labelledby="admin-entry-title">
   <h2 id="admin-entry-title">{{ active() === 'recipients' ? 'Add submission recipient' : screen().title }}</h2>
   @if (loadError()) {
     <div class="error-banner" role="alert">{{ loadError() }} <button type="button" (click)="retry()">Retry</button></div>
@@ -98,7 +98,7 @@
   @if (duplicate(); as issue) { <p class="field-error" id="admin-duplicate">{{ issue.text }}</p> }
 </section>
 
-<section class="tracker-panel admin-grid" aria-labelledby="admin-grid-title">
+<section class="tracker-panel admin-grid" [class.users-screen]="active() === 'users'" aria-labelledby="admin-grid-title">
   <div class="panel-heading">
     <div><h2 id="admin-grid-title">{{ screen().list }} ({{ count() }})</h2>
       @if (active() === 'departments' && selectedRecipient(); as recipient) {

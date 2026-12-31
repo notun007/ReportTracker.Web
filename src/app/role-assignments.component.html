@@ -1,12 +1,6 @@
-  <section class="directory" aria-labelledby="role-assignments-title">
-    <header class="directory-header">  
-      <div class="title">
-        <!-- <span class="title-icon"><app-menu-icon name="key" /></span> -->
-        <div><h2 id="role-assignments-title">Assign Role</h2>
-          <!-- <p>Choose a user to manage their roles.</p> -->
-        </div>
-      </div>
-        <button type="button" class="refresh" (click)="refresh.emit()" [disabled]="loading()"><app-menu-icon name="refresh" />Reload users</button>
+  <section class="directory" aria-label="Role Assignments">
+    <header class="directory-header">
+      <button type="button" class="refresh" (click)="refresh.emit()" [disabled]="loading()"><app-menu-icon name="refresh" />Reload users</button>
     </header>
     
       <div class="directory-toolbar"><label class="user-search"><app-menu-icon name="search" /><span class="sr-only">Search users</span><input #userSearch type="search" placeholder="Search name, employee ID or role…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label><label><span class="sr-only">Filter division</span><select aria-label="Filter division" [ngModel]="divisionId()" (ngModelChange)="divisionId.set($event)"><option value="">All divisions</option>@for(division of divisions();track division.id){<option [value]="division.id">{{division.name}}</option>}</select></label><label><span class="sr-only">Filter role assignments</span><select aria-label="Filter role assignments" [ngModel]="assignmentFilter()" (ngModelChange)="assignmentFilter.set($event)"><option value="all">All users</option><option value="assigned">With roles</option><option value="unassigned">Without roles</option></select></label></div>
