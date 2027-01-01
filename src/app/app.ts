@@ -112,7 +112,7 @@ export class App {
     const period = this.periodFilter();
     const deadline = this.deadlineFilter();
     const today = incoming && deadline !== 'All dates' ? dhakaDeadlineDate.format(new Date()) : '';
-    return (incoming ? this.incomingRows() : this.dashboard()?.upcoming ?? []).filter(row =>
+    const rows = (incoming ? this.incomingRows() : this.dashboard()?.upcoming ?? []).filter(row =>
       (view !== 'Component Submission' || (row.type === 'Internal' && (row.isAssignedToMe || row.canRecordSending || row.isCoordinatorVisible))) &&
       (!['Submission Readiness', 'Main Report Submission'].includes(view) || row.type === 'BB') &&
       (filter === 'All' || (filter === 'My Pending' && row.isAssignedToMe && row.sendingStatus !== 'Sent') || row.timeliness === filter || row.type === filter || row.sendingStatus === filter ||
@@ -123,6 +123,7 @@ export class App {
       (this.ownerFilter() === 'All owners' || row.owner.startsWith(this.ownerFilter())) &&
       (deadline === 'All dates' || (incoming ? incomingDeadlineBucket(row.dueAtUtc, today) : row.timeliness) === deadline) &&
       (!term || `${row.report} ${row.obligation} ${row.owner} ${row.period}`.toLowerCase().includes(term)));
+    return view === 'Component Submission' || view === 'Main Report Submission' ? rows.reverse() : rows;
   });
   protected readonly maxPerformance = computed(() => Math.max(1, ...(this.dashboard()?.performance.map(x => x.count) ?? [])));
   constructor() {
@@ -138,14 +139,14 @@ export class App {
       if (user) {
         const saved = readSidebarState(user.id);
         const allowed = this.navigationGroups().some(group => group.items.some(item => item.title === saved?.activeView));
-        this.view.set(allowed && saved ? saved.activeView : this.defaultView());
+        this.openView(allowed && saved ? saved.activeView : this.defaultView());
         this.reload();
       }
       this.ready.set(true); }, error: error => { this.ready.set(true); this.error.set(apiError(error)); } });
   }
   protected signedIn() {
     try { localStorage.removeItem(sidebarStorageKey(this.session.user()?.id ?? '')); } catch { /* Storage is optional. */ }
-    this.view.set(this.defaultView()); this.reload();
+    this.openView(this.defaultView()); this.reload();
   }
   private defaultView() {
     const items = this.navigationGroups().flatMap(group => group.items);
@@ -155,7 +156,12 @@ export class App {
     this.loading.set(true); this.error.set('');
     this.api.getDashboard().subscribe({ next: data => { this.dashboard.set(data); this.loading.set(false); }, error: error => { this.loading.set(false); this.error.set(apiError(error)); if (error instanceof HttpErrorResponse && error.status === 401) this.session.user.set(null); } });
   }
-  protected navigate(view: string) { if (!this.navigationGroups().some(group => group.items.some(item => item.title === view))) return; this.view.set(view); this.clearFilters(); if (window.innerWidth <= 760) this.navCollapsed.set(true); }
+  protected navigate(view: string) { if (!this.navigationGroups().some(group => group.items.some(item => item.title === view))) return; this.openView(view); if (window.innerWidth <= 760) this.navCollapsed.set(true); }
+  private openView(view: string) {
+    this.view.set(view);
+    this.clearFilters();
+    if (view === 'Main Report Submission') this.activeFilter.set('Not Sent');
+  }
   protected setFilter(filter: string) { this.activeFilter.set(filter); }
   protected setReportFilter(report: string) {
     this.reportFilter.set(report);

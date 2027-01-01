@@ -100,7 +100,7 @@
             <strong>{{ info.division }}</strong>
           </div>
           <div class="oa-field">
-            <label [for]="section.key + 'Primary'">Primary Assignee <span>{{ section.key === 'finalSubmission' ? 'Required to submit' : 'Optional' }}</span></label>
+            <label [for]="section.key + 'Primary'">Primary Assignee <span>Optional</span></label>
             <div
               class="oa-select"
               [class.oa-selected]="hasAssignee(info, form[section.key].primaryAssigneeId)"
@@ -114,7 +114,7 @@
                 [ngModel]="form[section.key].primaryAssigneeId"
                 (ngModelChange)="selectPrimary(section.key, $event)"
               >
-                <option value="">{{ section.key === 'finalSubmission' ? 'Unassigned' : 'Use division access' }}</option>
+                <option value="">Use division access</option>
                 @if (
                   form[section.key].primaryAssigneeId &&
                   !hasAssignee(info, form[section.key].primaryAssigneeId)
@@ -185,7 +185,7 @@
           } @else if (!info.assignees.length) {
             <p class="oa-card-note">No active officers are available in this division.</p>
           } @else if (!form[section.key].primaryAssigneeId) {
-            <p class="oa-card-note">{{ section.key === 'finalSubmission' ? 'Cycles can be created now. Assign a submitter before recording final submission.' : 'Users in this division with the matching role have access until an officer is assigned.' }}</p>
+            <p class="oa-card-note">{{ section.key === 'finalSubmission' ? 'Users in this division with Final Submitter permission can submit pending reports until an officer is assigned.' : 'Users in this division with the matching role have access until an officer is assigned.' }}</p>
           }
           <div class="oa-card-actions">
             <button class="secondary" type="button" [attr.aria-label]="'Unassign ' + section.responsibility"

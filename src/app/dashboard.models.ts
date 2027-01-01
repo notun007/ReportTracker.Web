@@ -1,6 +1,7 @@
 export interface Obligation {
   id: string; cycleId: string; reportId: string; report: string; period: string; obligation: string;
   reportCode?: string | null; periodStart?: string | null;
+  actualSentAtUtc?: string | null;
   isCoordinatorVisible?: boolean;
   type: 'Internal' | 'BB' | 'Correction'; owner: string; divisionId: string; division: string; dueAtUtc: string;
   timeliness: string; sendingStatus: string; receiptStatus: string; evidenceStatus: string;

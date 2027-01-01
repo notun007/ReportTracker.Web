@@ -44,6 +44,7 @@
           } @else {
             @let incoming = incomingView();
             @let splitColumns = splitComponentColumns();
+            @let showSentDate = view() === 'Main Report Submission';
             <section class="filter-panel" [class.incoming-filters]="incoming" aria-label="Work queue filters">
               <label>Division<select [ngModel]="divisionFilter()" (ngModelChange)="divisionFilter.set($event)"><option>All divisions</option>@for (division of divisions(); track division.id) { <option [value]="division.id">{{ division.name }}</option> }</select></label>
               <label>Report
@@ -96,7 +97,9 @@
               }
               <th scope="col">{{ splitColumns ? 'Reporting period' : 'Period' }}</th>
               <th scope="col">Responsibility</th><th scope="col">{{ incoming ? 'Preparing officer' : 'Assigned officer' }}</th>
-              <th scope="col">Deadline</th><th scope="col">{{ incoming ? 'Sending / receipt status' : 'Status / readiness' }}</th><th scope="col">Action</th>
+              <th scope="col">Deadline</th>
+              @if (showSentDate) { <th scope="col">Actual sent date</th> }
+              <th scope="col">{{ incoming ? 'Sending / receipt status' : 'Status / readiness' }}</th><th scope="col">Action</th>
             </tr></thead><tbody>
               @for (row of filtered(); track row.id) {
                 <tr>
@@ -114,6 +117,9 @@
                     <span class="deadline-status" [class.overdue-text]="row.timeliness === 'Overdue' || row.timeliness === 'Sent Late'"
                       [attr.data-timeliness]="view() === 'Incoming Readiness' ? statusClass(row.timeliness) : null">{{ row.timeliness }}</span>
                   </td>
+                  @if (showSentDate) {
+                    <td>{{ (row.actualSentAtUtc | date:'dd MMM y':'+0600') ?? '—' }}</td>
+                  }
                   <td>
                     @if (view() === 'Incoming Readiness' && (row.sendingStatus === 'Sent' || row.sendingStatus === 'Not Sent')) {
                       <span class="sending-state" [class.sending-state-complete]="row.sendingStatus === 'Sent'">
@@ -126,8 +132,12 @@
                     @if (incoming) {
                       <span>Receipt: {{ row.receiptStatus }}</span>
                     } @else if (row.type === 'BB') {
-                      <span class="readiness-line"><i [class.ready]="row.isReadyForSubmission"></i>{{ row.isReadyForSubmission ? 'Ready for final submission' : 'Pending components' }}</span><span>{{ row.completedComponentCount }} of {{ row.requiredComponentCount }} components</span><div class="progress"><span [style.width.%]="readinessPercent(row)"></span></div>
-                      @if (row.pendingComponents?.length) { <details class="pending-components"><summary>{{ row.pendingComponents.length }} pending required components</summary><ul>@for (component of row.pendingComponents; track component.id) { <li><strong>{{ component.name }}</strong><span>Sending: {{ component.sendingStatus }}</span><span>Receipt: {{ component.receiptStatus }}</span><span>Evidence: {{ component.evidenceStatus }}</span></li> }</ul></details> }
+                      <span>{{ row.completedComponentCount }} of {{ row.requiredComponentCount }} components</span>
+                      @if (row.sendingStatus !== 'Sent') {
+                        <span class="readiness-line"><i [class.ready]="row.isReadyForSubmission"></i>{{ row.isReadyForSubmission ? 'Ready for final submission' : 'Pending components' }}</span>
+                        <div class="progress"><span [style.width.%]="readinessPercent(row)"></span></div>
+                        @if (row.pendingComponents?.length) { <details class="pending-components"><summary>{{ row.pendingComponents.length }} pending required components</summary><ul>@for (component of row.pendingComponents; track component.id) { <li><strong>{{ component.name }}</strong><span>Sending: {{ component.sendingStatus }}</span><span>Receipt: {{ component.receiptStatus }}</span><span>Evidence: {{ component.evidenceStatus }}</span></li> }</ul></details> }
+                      }
                     } @else {
                       <span>Evidence: {{ row.evidenceStatus }}</span>
                     }
@@ -149,7 +159,7 @@
                   </div></td>
                 </tr>
               }
-              @empty { <tr><td [attr.colspan]="splitColumns ? 8 : 7" class="empty">No records match this view.</td></tr> }
+              @empty { <tr><td [attr.colspan]="splitColumns || showSentDate ? 8 : 7" class="empty">No records match this view.</td></tr> }
             </tbody></table></div></section>
             @if (view() === 'Reporting Overview') { <section class="insights"><article class="readiness-preview"><div class="article-heading"><div><h3>Component readiness</h3><span>Final reports with configured dependencies</span></div><button class="link-button" type="button" (click)="navigate('Submission Readiness')">View readiness →</button></div><div class="readiness-list">@for (row of data.upcoming; track row.id) { @if (row.type === 'BB' && row.requiredComponentCount > 0) { <div><span><strong>{{ row.report }}</strong><small>{{ row.period }}</small></span><span class="readiness-count">{{ row.completedComponentCount }} / {{ row.requiredComponentCount }}</span><div class="progress"><span [style.width.%]="readinessPercent(row)"></span></div></div> } }</div></article><article class="risk-panel"><div class="article-heading"><div><h3>Sending status</h3><span>Current authorized obligations</span></div></div><div class="bars">@for (item of data.performance; track item.status) { <div class="bar-item"><div class="bar-track"><div class="bar-fill" [class]="statusClass(item.status)" [style.height.%]="item.count / maxPerformance() * 100"><b>{{ item.count }}</b></div></div><span>{{ item.status }}</span></div> }</div></article></section> }
           }

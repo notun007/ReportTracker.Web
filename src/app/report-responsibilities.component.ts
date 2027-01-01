@@ -152,7 +152,7 @@ export class ReportResponsibilityAssignmentsComponent {
     const data = this.directory();
     if (!data || !this.hasAssignee(data[key], this.form[key].primaryAssigneeId)) {
       if (this.form[key].primaryAssigneeId) return 'Review primary';
-      return key === 'finalSubmission' ? 'Unassigned' : 'Division access';
+      return 'Division access';
     }
     const pair = this.form[key];
     if (
