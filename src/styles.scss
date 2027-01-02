@@ -324,3 +324,28 @@ app-cycle-rule-names.cycle-rules-screen {
     opacity:1;
   }
 }
+
+/* Includes the submission destination picker embedded in Create report. */
+.create-report-form h2, .create-report-form h3 {
+  color:#172d4b;
+  font-size:20px;
+  font-weight:700;
+}
+.create-report-form label, .create-report-form .report-optional summary {
+  color:#172d4b;
+  font-size:15px;
+  font-weight:600;
+}
+.create-report-form :is(input, select, textarea, option) {
+  color:#000;
+  font-size:16px;
+}
+.create-report-form .report-field small, .create-report-form .destination-notice {
+  color:#475569;
+  font-size:14px;
+  line-height:1.35;
+}
+.create-report-form .setup-actions button, .create-report-form .recipient-controls button {
+  min-height:40px;
+  font-size:15px;
+}

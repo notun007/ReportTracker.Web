@@ -207,8 +207,8 @@ const reportFrequencyByCode = new Map([
           </article>
         } @else {
           <section class="tracker-panel reports-grid" aria-label="Reports"><div class="panel-heading"><h3>Reports ({{ reports().length }})</h3></div>
-            <div class="table-wrap"><table><thead><tr><th>Report</th><th>Type</th><th>Frequency</th><th>Coordinating division</th><th>Submission recipient</th><th>Cycles</th><th>Actions</th></tr></thead><tbody>
-              @for (r of reports(); track r.id) {
+            <div class="table-wrap"><table><thead><tr><th scope="col">Report</th><th>Type</th><th>Frequency</th><th>Coordinating division</th><th>Submission recipient</th><th>Cycles</th><th>Actions</th></tr></thead><tbody>
+              @for (r of directoryReports(); track r.id) {
                 <tr [class.current-report]="r.id===selectedReportId()">
                   <td><strong>{{ r.name }}</strong><span>{{ r.code }}</span></td><td>{{ r.reportTypeName }}</td><td>{{ r.frequency }}</td><td>{{ divisionName(r.ownerDivisionId) }}</td>
                   <td><strong>{{ recipientName(r) }}</strong><span>{{ r.submissionDepartmentIds?.length ?? 0 }} {{ r.submissionDepartmentIds?.length===1 ? 'department' : 'departments' }}</span></td><td>{{ r.cycleCount }}</td>
@@ -228,7 +228,7 @@ const reportFrequencyByCode = new Map([
         }
         </section>
         <section class="setup-tab-panel department-panel" role="tabpanel" id="setup-panel-create" aria-labelledby="setup-tab-create" [hidden]="activeTab()!=='create'">
-            <article class="setup-card setup-editor report-inline-layout"><h3>Create report</h3>
+            <article class="setup-card setup-editor report-inline-layout create-report-form"><h3>Create report</h3>
 <form class="report-inline-fields" #reportForm="ngForm" (ngSubmit)="addReport(reportForm)">
           <label class="report-field"><span>Code</span><input name="code" [(ngModel)]="report.code" required maxlength="40"></label>
           <label class="report-field"><span>Report name</span><input name="name" [(ngModel)]="report.name" required maxlength="150"></label>
@@ -314,17 +314,24 @@ const reportFrequencyByCode = new Map([
                     <div>
                       <h3>Reporting cycles</h3>
                       <p class="cycle-rule-summary"><strong>{{ cycleScheduleLabel() }}</strong></p>
-                      <p>Generate the first eligible cycle. Completing final submission opens the next scheduled period.</p>
+                      <p>Create the first cycle manually. After final submission, generate the next scheduled period or create it manually.</p>
                     </div>
                     <div class="cycle-list-actions">
                     @if (cycleYears().length > 1) { <label class="report-field cycle-year"><span>Year</span><select [ngModel]="cycleYear()" (ngModelChange)="cycleYear.set($event)"><option value="">All years</option>@for (year of cycleYears(); track year) { <option [value]="year">{{ year }}</option> }</select></label> }
                     @if (canGenerateCycles()) {
-                      <button class="secondary" type="button" (click)="openManualCycle()" [disabled]="busy()">Create manually</button>
-                      <button class="primary" type="button" (click)="generateCycle()" [disabled]="busy() || cyclesLoading()">Generate cycle</button>
+                      <button class="secondary" type="button" (click)="openManualCycle()" [disabled]="cycleCreationBlocked()">Create manually</button>
+                      <button class="primary" type="button" (click)="generateCycle()" [disabled]="cycleCreationBlocked()">Generate cycle</button>
                     }
                   </div></div>
                   @if (cyclesLoading()) { <p class="cycle-state" role="status">Loading saved reporting cycles…</p> }
                   @if (cycleLoadError()) { <div class="error-banner cycle-state" role="alert">{{ cycleLoadError() }} <button type="button" (click)="selectReport(cycle.reportId)">Retry loading cycles</button></div> }
+                  @if (cycleGenerationError()) { <p class="error-banner cycle-state" role="alert">{{ cycleGenerationError() }}</p> }
+                  @if (openCycle(); as pending) {
+                    <p class="cycle-state">
+                      Complete final submission for <strong>{{ pending.periodLabel }}</strong> before opening another cycle.
+                      <button class="link-button" type="button" (click)="selectReport(selected.id)">Refresh cycles</button>
+                    </p>
+                  }
                   @if (!cyclesLoading() && !cycleLoadError()) {
                     <div class="table-wrap cycle-table-wrap"><table class="cycle-table"><thead><tr><th>Period</th><th>Period start</th><th>Period end</th><th>Rule name</th><th>Tasks</th><th>Action</th></tr></thead><tbody>
                       @for (saved of filteredCycles(); track saved.id) { <tr><td><strong>{{ saved.periodLabel }}</strong><span>{{ saved.periodKey }}</span></td><td>{{ saved.periodStart }}</td><td>{{ saved.periodEnd }}</td><td>{{ saved.cycleRuleName ?? 'Regular Rule' }}</td><td>{{ saved.obligations.length }}</td><td><button class="link-button" type="button" (click)="openCycleDetail(saved.id)">View</button></td></tr> }
@@ -422,6 +429,8 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected readonly lookups = signal<Lookups>({ divisions: [], officers: [], reportTypes: [] });
   protected readonly submissionRecipients = signal<SubmissionRecipient[]>([]);
   protected readonly reports = signal<ReportDefinition[]>([]);
+  protected readonly directoryReports = computed(() => [...this.reports()].sort((a, b) =>
+    (Date.parse(b.createdAtUtc ?? '') || 0) - (Date.parse(a.createdAtUtc ?? '') || 0)));
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly assignmentSaving = signal(false);
@@ -457,6 +466,10 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   protected readonly filteredCycles = computed(() => this.savedCycles().filter(cycle => !this.cycleYear() || cycle.periodStart.startsWith(this.cycleYear())));
   protected readonly cyclesLoading = signal(false);
   protected readonly cycleLoadError = signal('');
+  protected readonly cycleGenerationError = signal('');
+  protected readonly openCycle = computed(() => this.savedCycles().find(cycle => cycle.isOpen));
+  protected readonly cycleCreationBlocked = computed(() =>
+    this.busy() || this.cyclesLoading() || !!this.cycleLoadError() || !!this.openCycle());
   protected savedCycleId = '';
   private cycleRequest?: Subscription;
   private manualPeriodsRequest?: Subscription;
@@ -491,7 +504,7 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
     this.cycleRequest?.unsubscribe();
     this.clearManualPeriods();
     this.cycle = { reportId, reportingYear: this.currentYear(), periodKey: '', periodLabel: '', periodStart: '', periodEnd: '' };
-    this.savedCycleId = ''; this.savedCycles.set([]); this.cycleLoadError.set('');
+    this.savedCycleId = ''; this.savedCycles.set([]); this.cycleLoadError.set(''); this.cycleGenerationError.set('');
     this.cycleEditorMode.set('list'); this.cycleYear.set('');
     this.resetCycleDraft(); this.cyclesLoading.set(!!reportId);
     if (!reportId) return;
@@ -513,7 +526,13 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
   }
   protected generateCycle() {
     const reportId = this.selectedReportId();
-    if (!reportId || this.busy() || !this.canGenerateCycles()) return;
+    if (!reportId || this.cycleCreationBlocked() || !this.canGenerateCycles()) return;
+    this.cycleGenerationError.set('');
+    if (!this.savedCycles().length) {
+      this.message.set('');
+      this.cycleGenerationError.set('Please create the first cycle manually.');
+      return;
+    }
     this.busy.set(true); this.error.set(''); this.message.set('');
     this.api.generateCycle(reportId).subscribe({
       next: result => {
@@ -521,10 +540,12 @@ export class WorkspaceSetupComponent implements OnInit, OnDestroy {
         this.message.set(result.created ? `Created reporting cycle ${result.periodLabel}.` : `Reporting cycle ${result.periodLabel} already exists.`);
         this.selectReport(reportId); this.changed.emit(); this.load(false);
       },
-      error: error => { this.busy.set(false); this.error.set(apiError(error)); }
+      error: error => { this.busy.set(false); this.cycleGenerationError.set(apiError(error)); }
     });
   }
   protected openManualCycle() {
+    if (this.cycleCreationBlocked() || !this.canGenerateCycles()) return;
+    this.cycleGenerationError.set('');
     this.selectCycle('');
     this.cycle.reportingYear = Number(this.cycleYear()) || this.currentYear();
     this.cycleEditorMode.set('manual');

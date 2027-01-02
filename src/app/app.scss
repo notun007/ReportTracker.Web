@@ -80,3 +80,12 @@
   .shell:not(.nav-collapsed) .sidebar { width:272px; }
   .sidebar-backdrop { display:block; position:fixed; inset:0 0 0 272px; z-index:9; border:0; background:#061c3766; backdrop-filter:blur(2px); cursor:pointer; }
 }
+
+.register-details {
+  margin:0;
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap:16px;
+}
+.register-details dt { color:var(--muted); font-size:13px; }
+.register-details dd { margin:4px 0 0; font-weight:600; overflow-wrap:anywhere; }

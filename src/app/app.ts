@@ -168,7 +168,7 @@ export class App {
     this.periodFilter.set('');
   }
   protected clearFilters() { this.search.set(''); this.activeFilter.set('All'); this.divisionFilter.set('All divisions'); this.setReportFilter('All reports'); this.ownerFilter.set('All owners'); this.deadlineFilter.set('All dates'); }
-  protected openRecord(row: Obligation) { if (this.incomingView() || this.view() === 'Submission Readiness' || !row.canRecordSending || (row.type === 'BB' && !row.isReadyForSubmission)) return; this.form = { ...this.emptyForm(), recipient: row.recipient }; this.recordError.set(''); this.selected.set(row); }
+  protected openRecord(row: Obligation) { if (this.incomingView() || this.view() === 'Submission Readiness' || this.view() === 'Report Register' || !row.canRecordSending || (row.type === 'BB' && !row.isReadyForSubmission)) return; this.form = { ...this.emptyForm(), recipient: row.recipient }; this.recordError.set(''); this.selected.set(row); }
   protected closeRecord(event?: Event) { if (this.saving()) { event?.preventDefault(); return; } this.selected.set(null); }
   protected saveRecord(form: NgForm) {
     const row = this.selected(); if (!row || form.invalid || this.saving()) return;

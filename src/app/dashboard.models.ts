@@ -68,6 +68,7 @@ export interface ReportConfigurationUpdate extends SubmissionDestination {
   rowVersion: string;
 }
 export interface ReportDefinition {
+  createdAtUtc?: string | null;
   useSameResponsibleDivision?: boolean;
   cycleRuleNameId?: string | null;
   effectiveFrom?: string | null;
@@ -116,6 +117,7 @@ export interface ManualCyclePeriods { year: number; selectedPeriodKey: string | 
 
 
 export interface ReportingCycle {
+  isOpen?: boolean;
   cycleRuleName?: string;
   id: string; periodKey: string; periodLabel: string; periodStart: string; periodEnd: string;
   obligations: CycleObligation[];
